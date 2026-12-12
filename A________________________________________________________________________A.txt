@@ -1,0 +1,43 @@
+c:\CASA\LINGUAGGI\ACCESS\PROGETTI_MDB\
+
+
+
+ Il volume nell'unit… C Š Windows-SSD
+ Numero di serie del volume: 8EE0-A1E8
+
+ Directory di c:\CASA\LINGUAGGI\ACCESS\PROGETTI_MDB
+
+[.]
+[..]
+.gitignore
+a.txt
+ACCESS_PROPRIETA_ESEMPIO_FORMATTA_DATE.MD
+[AGGIORNAMENTI]
+APRI_FILE.MD
+A________________________________________________________________________A.txt
+[CMB]
+[COMMANDBAR]
+[FORM_CARICAMENTO_AUTOMATICO]
+[FORM_VARIE]
+[FUSIONI]
+[GESTIONE_OGGETTI]
+GE_ACCESS_MembriOggettoApplication.txt
+GUIDA_DI_RIFERIMENTO_A_MICROSOFT_DAO.MD
+GUIDA_RIFERIMENTO_MODELLO_OGGETTO_MICROSOFT_SYSTEM.MD
+[MSYS_OGGETTI]
+MSYS_OGGETTI_Ufficio.ZIP
+[OBJECT]
+OFFICE_VB_2000.MD
+Project_ACCESS.sublime-project
+Project_ACCESS.sublime-workspace
+PROPRIETA_ACCESS.md
+ReadMe.md
+RECORDSET.MD
+[SERVIZI]
+[TAB_CONTROL]
+[TREVIEW]
+[VBScript]
+ZZ________________________________________________________________________ZZ.txt
+Z________________________________________________________________________Z.txt
+              17 File     44.989.592 byte
+              15 Directory  757.546.364.928 byte disponibili

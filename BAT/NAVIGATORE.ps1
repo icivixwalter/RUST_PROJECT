@@ -1,0 +1,637 @@
+﻿<#
+ NAVIGATORE.ps1 - navigatore di RUST_PROJECT (menu a frecce).
+ Uso:  BAT\NAVIGATORE_RUST_PROJECT.bat      (oppure powershell -File BAT\NAVIGATORE.ps1)
+ Tasti:  Su/Giu scelgono, Invio apre o esegue, ESC sale di un livello, 0 o Home torna al generale,
+         numeri e lettere accanto alle voci le eseguono subito, Q esce.
+         Nel generale (livello 0): ESC, 0 e Q escono.
+ In cima: il TITOLO del livello in cui ci si trova; sotto, il PERCORSO completo; in fondo, i tasti.
+ Interruttore $ConfermaSI (qui sotto): con $false basta scegliere la voce e premere Invio; con $true le voci che modificano file chiedono SI. Ogni voce scrive una riga in LOG\NAVIGATORE_LOG.txt;
+ gli script richiamati hanno il loro log in LOG\<funzione>\.
+ Prova senza console: -Tasti "Down,Down,Enter,Esc"  (simula i tasti, mostra le schermate, NON esegue le voci).
+#>
+param([string]$Tasti = '')
+$ErrorActionPreference = 'Continue'
+$Radice = Split-Path -Parent $PSScriptRoot
+$Bat    = Join-Path $Radice 'BAT'
+$NavLog = Join-Path $Radice 'LOG\NAVIGATORE_LOG.txt'
+New-Item -ItemType Directory -Force -Path (Split-Path $NavLog) | Out-Null
+$Versione = '2026.12.12'
+$ConfermaSI = $false   # $false = nei menu basta la selezione e Invio (il messaggio resta a video); $true = le voci che modificano file chiedono di scrivere SI
+$Simula = ($Tasti -ne '')
+$Coda = New-Object System.Collections.Queue
+if ($Simula) { foreach ($t in ($Tasti -split ',')) { $Coda.Enqueue($t.Trim()) } }
+$su = [string][char]0x2191; $giu = [string][char]0x2193
+
+# ---------------------------------------------------------------- catalogo e descrizioni
+$cat = @{}
+$csv = Join-Path $Radice '03_CODICI\CODICI.csv'
+if (Test-Path $csv) { foreach ($r in (Import-Csv -Path $csv -Delimiter ';' -Encoding UTF8)) { $cat[$r.Cartella] = $r } }
+$descTop = @{ '01_MASTER_PLAN'='master plan HTML'; '02_BASE'='librerie comuni'; '03_CODICI'='catalogo dei codici'; '96_LIB'='librerie di servizio'
+    '97_REGOLE'='regole in dettaglio'; '99_MASTER'='master finale di consegna'; 'BAT'='bat e script di servizio'; 'LOG'='log dei bat'
+    'SALVATAGGI'='salvataggi per crate'; 'ACCESS'='progetti Access (solo locale, fuori da git)' }
+$coloriLiv = @{ '01'='Gray'; '02'='DarkYellow'; '03'='Yellow'; '04'='Green'; '05'='DarkYellow'; '06'='Blue'; '07'='Magenta'; '08'='DarkMagenta'
+    '09'='Cyan'; '96'='Gray'; '97'='DarkGray'; '99'='DarkCyan' }
+$nascoste = @('src', '.git', 'target', '.cargo', '98_TARGET')
+
+function Rel($p) { if ($p.Length -le $Radice.Length) { return '' } $p.Substring($Radice.Length + 1) }
+function Descrizione($p) {
+    $rel = Rel $p
+    if ($cat.ContainsKey($rel)) { return $cat[$rel].NomeEsteso }
+    $n = Split-Path $p -Leaf
+    if ($descTop.ContainsKey($n)) { return $descTop[$n] }
+    return ''
+}
+function ColoreNodo($p) {
+    $rel = Rel $p
+    if ($rel -eq '') { return 'Red' }
+    $top = ($rel -split '\\')[0]
+    if ($top -match '^(\d\d)_' -and $coloriLiv.ContainsKey($Matches[1])) { return $coloriLiv[$Matches[1]] }
+    return 'DarkGray'
+}
+
+# ---------------------------------------------------------------- ingresso e uscita
+function Leggi-Tasto {
+    if ($Simula) {
+        if ($Coda.Count -eq 0) { return [pscustomobject]@{ Nome = 'Fine'; Char = '' } }
+        $t = $Coda.Dequeue()
+        if ($t -eq 'Space') { $t = ' ' }
+        if ($t.Length -eq 1) { return [pscustomobject]@{ Nome = ''; Char = $t } }
+        return [pscustomobject]@{ Nome = $t; Char = '' }
+    }
+    $k = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
+    $nome = switch ($k.VirtualKeyCode) { 38 {'Up'} 40 {'Down'} 37 {'Left'} 39 {'Right'} 13 {'Enter'} 27 {'Esc'} 36 {'Home'} 35 {'End'} 33 {'PageUp'} 34 {'PageDown'} default {''} }
+    $c = ''; if ($nome -eq '' -and $k.Character -ne [char]0) { $c = [string]$k.Character }
+    return [pscustomobject]@{ Nome = $nome; Char = $c }
+}
+function Scegli-Lista($titolo, [string[]]$opz) {
+    # scelta con le frecce: Su/Giu, Invio sceglie, ESC o Q annulla. Ritorna l'indice scelto oppure -1.
+    $cur = 0
+    while ($true) {
+        Pulisci
+        Write-Host ('  ' + $titolo + '  ') -ForegroundColor Black -BackgroundColor Yellow
+        Write-Host ''
+        $h = 40; try { $h = $Host.UI.RawUI.WindowSize.Height } catch {}
+        $vis = [Math]::Max(6, $h - 8)
+        $ini = [Math]::Max(0, [Math]::Min($cur - [int]($vis / 2), $opz.Count - $vis)); $fin = [Math]::Min($opz.Count, $ini + $vis)
+        if ($ini -gt 0) { Write-Host "   ... ($ini sopra)" -ForegroundColor DarkGray }
+        for ($i = $ini; $i -lt $fin; $i++) {
+            if ($i -eq $cur) { Write-Host ('> ' + $opz[$i].PadRight(76)) -ForegroundColor Black -BackgroundColor White } else { Write-Host ('  ' + $opz[$i]) }
+        }
+        if ($fin -lt $opz.Count) { Write-Host "   ... ($($opz.Count - $fin) sotto)" -ForegroundColor DarkGray }
+        Write-Host ''
+        Write-Host "$su$giu scegli   Invio conferma   ESC o Q annulla" -ForegroundColor Green
+        $k = Leggi-Tasto
+        if ($k.Nome -eq 'Fine' -or $k.Nome -eq 'Esc' -or $k.Char -ieq 'q') { return -1 }
+        elseif ($k.Nome -eq 'Up') { $cur = ($cur - 1 + $opz.Count) % $opz.Count }
+        elseif ($k.Nome -eq 'Down') { $cur = ($cur + 1) % $opz.Count }
+        elseif ($k.Nome -eq 'Home') { $cur = 0 }
+        elseif ($k.Nome -eq 'End') { $cur = $opz.Count - 1 }
+        elseif ($k.Nome -eq 'Enter') { return $cur }
+    }
+}
+function Pausa {
+    if ($Simula) { return }
+    Write-Host ''
+    Write-Host 'Premi un tasto per tornare al menu (Invio o 0)...' -ForegroundColor DarkGray
+    $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
+}
+function Chiedi-SI($msg) {
+    Write-Host "$msg" -ForegroundColor Yellow
+    if (-not $ConfermaSI) { return $true }
+    $r = Read-Host 'Scrivi SI per procedere (altro = annulla)'
+    return ($r -ceq 'SI')
+}
+function Naviga-Log($voce, $esito) {
+    Add-Content -Path $NavLog -Value ('{0} NAVIGATORE voce="{1}" esito={2}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $voce, $esito) -Encoding UTF8
+}
+function Esegui-Script($file, $argomenti) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Bat $file) @argomenti | Out-Host
+    return $LASTEXITCODE
+}
+function Esegui-Bat($comando) { & cmd /c $comando | Out-Host; return $LASTEXITCODE }
+
+# ---------------------------------------------------------------- azioni
+function Az-Collaudo {
+    $dir = Join-Path $Radice 'LOG\COLLAUDO'; New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $log = Join-Path $dir ('COL_{0}_LOG.txt' -f (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'))
+    $passi = @(@('cargo fmt --all --check', 'fmt'), @('cargo clippy --workspace -- -D warnings', 'clippy'), @('cargo test --workspace', 'test'))
+    $peggiore = 0
+    Push-Location $Radice
+    foreach ($p in $passi) {
+        Write-Host ("STATO  [COLL]  " + $p[1] + ' ...') -ForegroundColor Cyan
+        $out = & cmd /c ($p[0] + ' 2>&1') | Out-String
+        $rc = $LASTEXITCODE
+        Add-Content -Path $log -Value ("=== " + $p[0] + " (codice $rc) ===`r`n" + $out) -Encoding UTF8
+        if ($rc -eq 0) { Write-Host ("  OK     " + $p[1]) -ForegroundColor Green } else { Write-Host ("  ERRORE " + $p[1]) -ForegroundColor Red; ($out -split "`n" | Select-Object -Last 8) | ForEach-Object { Write-Host "    $_" }; $peggiore = 2 }
+    }
+    Pop-Location
+    Write-Host "ESITO: $(if ($peggiore -eq 0) { 'OK' } else { 'ERRORE' })   log: $log"
+    return $peggiore
+}
+function Az-Compila($profilo) {
+    $rel = ($profilo -eq 'release')
+    if ($rel -and -not (Chiedi-SI 'Compilo tutto il workspace in RELEASE (lento, scrive in 98_TARGET\release).')) { return 1 }
+    $dir = Join-Path $Radice 'LOG\COMPILA'; New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $log = Join-Path $dir ('CMP_{0}_{1}_LOG.txt' -f $profilo, (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'))
+    $cmd = if ($rel) { 'cargo build --workspace --release' } else { 'cargo build --workspace' }
+    Write-Host ("STATO  [COMPILA]  $cmd ...") -ForegroundColor Cyan
+    Push-Location $Radice
+    $out = & cmd /c ($cmd + ' 2>&1') | Out-String
+    $rc = $LASTEXITCODE
+    Pop-Location
+    Add-Content -Path $log -Value ("=== $cmd (codice $rc) ===`r`n" + $out) -Encoding UTF8
+    if ($rc -ne 0) { Write-Host '  ERRORE di compilazione' -ForegroundColor Red; ($out -split "`n" | Select-Object -Last 12) | ForEach-Object { Write-Host "    $_" }; Write-Host "log: $log"; return 2 }
+    Write-Host ('  OK     compilato in ' + $profilo) -ForegroundColor Green
+    $exe = @(Get-ChildItem -LiteralPath (Join-Path $Radice "98_TARGET\$profilo") -Filter *.exe -ErrorAction SilentlyContinue)
+    if ($exe.Count -eq 0) { Write-Host '  Nessun eseguibile prodotto: il master di consegna (99_MASTER, F8) non esiste ancora, per ora ci sono solo librerie.' -ForegroundColor Yellow }
+    else { $exe | ForEach-Object { Write-Host ('  eseguibile: ' + $_.FullName) } }
+    $master = Join-Path $Radice "98_TARGET\$profilo\master.exe"
+    if (-not $rel -and (Test-Path $master)) { Write-Host '  Avvio master (debug)...' -ForegroundColor Cyan; Start-Process $master }
+    Write-Host "log: $log"
+    return 0
+}
+function Az-ScannerMdb {
+    $mdb = (Read-Host 'Percorso del .mdb da scansionare (vuoto = annulla)').Trim().Trim('"')
+    if ($mdb -eq '') { return 1 }
+    return (Esegui-Script 'SCANNER_MDB.ps1' @('-Mdb', $mdb))
+}
+function Az-Claude($nodoPath) {
+    $rel = Rel $nodoPath
+    $bat = Join-Path $Bat 'AVVIA_CLAUDE_RUST_PROJECT.bat'
+    if ($rel -eq '') { Start-Process -FilePath $bat -WindowStyle Hidden; return 0 }
+    $top = ($rel -split '\\')[0]
+    if ($top -match '^\d\d_' -or $top -eq 'BAT') {
+        $arg = $top; if ($top -eq 'BAT') { $arg = 'BAT' }
+        if ($rel -eq $top) { Start-Process -FilePath $bat -ArgumentList $arg -WindowStyle Hidden } else { Start-Process -FilePath $bat -ArgumentList $arg, ('"' + $nodoPath + '"') -WindowStyle Hidden }
+    } else { Start-Process -FilePath $bat -ArgumentList 'RUST_PROJECT', ('"' + $nodoPath + '"') -WindowStyle Hidden }
+    return 0
+}
+function Az-Salva($arg, $testo) {
+    if (-not (Chiedi-SI "Salvo $testo in SALVATAGGI (incrementale, non cancella nulla).")) { Write-Host 'Annullato.'; return 1 }
+    return (Esegui-Bat ('""' + (Join-Path $Bat 'SALVATAGGIO_LOCALE_7ZIP.BAT') + '" ' + $arg + ' NOPAUSE NOOPEN"'))
+}
+function Az-SalvaConsole {
+    # console interattiva del bat: il bat mostra il suo menu e chiede lui cosa salvare (senza NOPAUSE)
+    $p = Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c ""' + (Join-Path $Bat 'SALVATAGGIO_LOCALE_7ZIP.BAT') + '""') -Wait -NoNewWindow -PassThru
+    return $p.ExitCode
+}
+function Ultimo-Salvataggio($nome) {
+    $d = Join-Path $Radice ('SALVATAGGI\' + $nome + '_Backup')
+    if (-not (Test-Path $d)) { return 'mai salvata' }
+    $u = Get-ChildItem -LiteralPath $d -Directory -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+    if (-not $u) { return 'mai salvata' }
+    return ($u.Name -replace '^.*_Backup_', '')
+}
+function Az-UltimoLog {
+    $d = Join-Path $Radice 'LOG\SALVATAGGI_LOCALI'
+    $f = Get-ChildItem -LiteralPath $d -Filter 'SALV_*_LOG.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+    if (-not $f) { Write-Host 'Nessun log di salvataggio.' -ForegroundColor Yellow; return 1 }
+    Write-Host $f.FullName -ForegroundColor Cyan; Write-Host ''
+    Get-Content -LiteralPath $f.FullName -Encoding UTF8 -Tail 40 | ForEach-Object { Write-Host $_ }
+    return 0
+}
+function Az-NuovoMicro($livello, $padre) {
+    $cod = (Read-Host 'Codice del micro (4 lettere maiuscole, oppure DFnn/TBnn/UTnn; vuoto = annulla)').Trim()
+    if ($cod -eq '') { return 1 }
+    $a = @('-Codice', $cod)
+    $esiste = $cat.Values | Where-Object { $_.Codice -eq $cod }
+    if (-not $esiste) {
+        if (-not $livello) { $livello = (Read-Host 'Livello del progetto (04-09)').Trim() }
+        if (-not $padre)   { $padre   = (Read-Host 'Codice del padre (es. CASA)').Trim() }
+        $nome = (Read-Host 'Nome esteso').Trim()
+        $a += @('-Livello', $livello, '-Padre', $padre, '-Nome', $nome)
+    }
+    $null = Esegui-Script 'NUOVO_MICRO.ps1' $a
+    if (Chiedi-SI 'Eseguo davvero (crea cartella e file, aggiorna catalogo e workspace)?') { return (Esegui-Script 'NUOVO_MICRO.ps1' ($a + '-Esegui')) }
+    Write-Host 'Annullato: nessun file scritto.'; return 1
+}
+function Az-Mostra($file, $righe) {
+    if (-not (Test-Path $file)) { Write-Host "Non esiste: $file" -ForegroundColor Yellow; return 1 }
+    Write-Host $file -ForegroundColor Cyan; Write-Host ''
+    Get-Content -Path $file -Encoding UTF8 -TotalCount $righe | ForEach-Object { Write-Host $_ }
+    return 0
+}
+function Az-MasterPlan($id, $rigenera) {
+    $html = Join-Path $Radice '01_MASTER_PLAN\MASTER_PLAN.html'
+    if (-not $rigenera -and (Test-Path $html)) {
+        # aggiornamento automatico: rigenera se un .md, il catalogo o il generatore sono piu recenti dell'HTML
+        $orahtml = (Get-Item $html).LastWriteTime
+        $fonti = @(Get-Item (Join-Path $Radice '03_CODICI\CODICI.csv'), (Join-Path $Radice '01_MASTER_PLAN\genera_master_plan.py'), (Join-Path $Radice '01_MASTER_PLAN\master_plan_modello.html'), (Join-Path $Radice '01_MASTER_PLAN\parole_chiave.csv') -ErrorAction SilentlyContinue)
+        $fonti += Get-ChildItem -LiteralPath (Join-Path $Radice 'BAT') -File -Include *.ps1, *.bat -ErrorAction SilentlyContinue   # la pagina NAVIGATORE nasce da questi
+        $fonti += Get-ChildItem -LiteralPath $Radice -File -Include *.md -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'README_APPUNTI_PERSONALI.md' }
+        foreach ($d in Get-ChildItem -LiteralPath $Radice -Directory | Where-Object { $_.Name -match '^\d\d_' -and $_.Name -ne '98_TARGET' }) {
+            $fonti += Get-ChildItem -LiteralPath $d.FullName -Recurse -File -Include *.md -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\(src|target|TEMPLATE_MICRO)\\' }
+        }
+        $nuovi = @($fonti | Where-Object { $_.LastWriteTime -gt $orahtml } | Sort-Object LastWriteTime -Descending)
+        if ($nuovi.Count -gt 0) {
+            Write-Host ('>>> MASTER PLAN DA AGGIORNARE: {0} file piu recenti dell''HTML (ultimo: {1}). Lo rigenero ora.' -f $nuovi.Count, $nuovi[0].FullName.Substring($Radice.Length + 1)) -ForegroundColor Yellow
+            $rigenera = $true
+        }
+    }
+    if ($rigenera -or -not (Test-Path $html)) {
+        Write-Host 'Genero il master plan (Python)...' -ForegroundColor Cyan
+        & python (Join-Path $Radice '01_MASTER_PLAN\genera_master_plan.py') | Out-Host
+        if ($LASTEXITCODE -ne 0) { return $LASTEXITCODE }
+    }
+    $url = 'file:///' + ($html -replace '\\', '/')
+    if ($id) { $url += '#' + $id }
+    Start-Process $url
+    return 0
+}
+function Az-MasterLivello {
+    # master plan di un solo livello: <cartella>\MASTER_PLAN_<cartella>.html (generato insieme al generale)
+    $elenco = @(Get-ChildItem -LiteralPath $Radice -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName ('MASTER_PLAN_' + $_.Name + '.html')) } | ForEach-Object { $_.Name })
+    if ($elenco.Count -eq 0) { Write-Host 'Nessun master plan di livello trovato: rigenerare il master plan (voce 2).' -ForegroundColor Yellow; return 1 }
+    $i = Scegli-Lista 'MASTER PLAN DI UN LIVELLO: scegli il livello' $elenco
+    if ($i -lt 0) { return 1 }
+    $n = $elenco[$i]
+    $f = Join-Path $Radice "$n\MASTER_PLAN_$n.html"
+    if (-not (Test-Path -LiteralPath $f)) { Write-Host "Non esiste: $f" -ForegroundColor Yellow; return 1 }
+    Start-Process ('file:///' + ($f -replace '\\', '/'))
+    return 0
+}
+function Az-GitRep($azione) {
+    # una o tutte le repository: BAT\GIT_REPOSITORY.ps1. Il PUSH chiede sempre SI nello script (regola 9), anche con $ConfermaSI spento.
+    $cart = @($cat.Keys | Sort-Object | Where-Object { Test-Path -LiteralPath (Join-Path $Radice $_) -PathType Container })
+    foreach ($sv in '01_MASTER_PLAN', '03_CODICI', '95_HASH') { if (Test-Path -LiteralPath (Join-Path $Radice $sv)) { $cart += $sv } }
+    $opz = @('TUTTO L''ALBERO (collettivo: tutte le repository)', 'RADICE = RUST_PROJECT') + $cart
+    $i = Scegli-Lista ("$($azione.ToUpper()): su quale repository?") $opz
+    if ($i -lt 0) { return 1 }
+    $sc = if ($i -eq 0) { 'T' } elseif ($i -eq 1) { 'RADICE' } else { $opz[$i] }
+    $arg = @('-Azione', $azione)
+    if ($sc -ceq 'T') { $arg += '-Tutte' } else { $arg += @('-Cartella', $sc) }
+    if ($azione -eq 'Commit') {
+        $msg = (Read-Host 'Messaggio del commit').Trim()
+        if ($msg -eq '') { Write-Host 'Messaggio vuoto: annullato.' -ForegroundColor Yellow; return 1 }
+        $arg += @('-Messaggio', $msg)
+    }
+    if ($azione -eq 'Remote') {
+        $pr = (Read-Host 'Account GitHub (proprietario delle repository)').Trim()
+        if ($pr -eq '') { return 1 }
+        $arg += @('-Proprietario', $pr)
+    }
+    if ($azione -in @('Inizializza', 'Remote') -and -not (Chiedi-SI "$azione su $sc.")) { return 1 }
+    return (Esegui-Script 'GIT_REPOSITORY.ps1' $arg)
+}
+function Az-Hash($azione) {
+    # impronta del progetto (95_HASH\HASH_RUST.ps1): Genera = a casa (originale); Verifica = su un PC ospite, confronta con HASH_RUST_CASA.txt
+    $luogo = 'CASA'
+    if ($azione -eq 'Verifica') {
+        $lu = @('UFFICIO', 'SANGIORNO', 'ALTRO (scrivo il nome)')
+        $i = Scegli-Lista 'VERIFICA HASH: dove ti trovi?' $lu
+        if ($i -lt 0) { return 1 }
+        if ($i -lt 2) { $luogo = $lu[$i] } else { $luogo = (Read-Host 'Nome del luogo (lettere e numeri)').Trim().ToUpper(); if ($luogo -eq '') { return 1 } }
+    }
+    $sc = Join-Path $Radice '95_HASH\HASH_RUST.ps1'
+    if (-not (Test-Path -LiteralPath $sc)) { Write-Host '95_HASH\HASH_RUST.ps1 non trovato.' -ForegroundColor Red; return 2 }
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $sc -Azione $azione -Luogo $luogo -Radice $Radice | Out-Host
+    return $LASTEXITCODE
+}
+function Az-GitTutte {
+    # stato di RUST_PROJECT (la radice) e di ogni cartella del catalogo che ha un proprio .git (sola lettura)
+    $cartelle = @('') + @($cat.Keys | Sort-Object)
+    $trovate = 0
+    foreach ($c in $cartelle) {
+        $dir = if ($c -eq '') { $Radice } else { Join-Path $Radice $c }
+        if (-not (Test-Path -LiteralPath (Join-Path $dir '.git'))) { continue }
+        $trovate++
+        $nome = if ($c -eq '') { 'RUST_PROJECT' } else { 'RUST_{0}_{1}' -f $cat[$c].Livello, $cat[$c].Codice }
+        Write-Host ("--- $nome  ($(if ($c -eq '') { '.' } else { $c }))") -ForegroundColor Cyan
+        & git -C $dir status --short --branch | Out-Host
+    }
+    if ($trovate -eq 0) { Write-Host 'Nessuna cartella ha ancora una repository (.git): le repository separate non sono state create (vedi la voce 1).' -ForegroundColor Yellow }
+    return 0
+}
+function Az-Git { Push-Location $Radice; & git status --short --branch | Out-Host; $rc = $LASTEXITCODE; Pop-Location; return $rc }
+function Az-NonCostruita($nome, $note) { Write-Host "$nome - non ancora costruita." -ForegroundColor Yellow; Write-Host $note; return 1 }
+
+# ---------------------------------------------------------------- voci di un nodo
+function Voce($chiave, $testo, $blocco) { [pscustomobject]@{ Tipo = 'azione'; Chiave = $chiave; Testo = $testo; Path = ''; Blocco = $blocco } }
+function Sep($testo) { [pscustomobject]@{ Tipo = 'sep'; Chiave = ''; Testo = $testo; Path = ''; Blocco = $null } }
+
+function Az-SalvaVarie($nomi) {
+    $txt = ($nomi -join ', ')
+    if (-not (Chiedi-SI "Salvo in SALVATAGGI (incrementale, non cancella nulla): $txt")) { Write-Host 'Annullato.'; return 1 }
+    $ko = 0
+    foreach ($n in $nomi) {
+        Write-Host ''; Write-Host ('=== ' + $n + ' ===') -ForegroundColor Cyan
+        $rc = Esegui-Bat ('""' + (Join-Path $Bat 'SALVATAGGIO_LOCALE_7ZIP.BAT') + '" ' + $n + ' NOPAUSE NOOPEN"')
+        if ($rc -ne 0) { $ko++ }
+    }
+    Write-Host ''
+    if ($ko -eq 0) { Write-Host ('Salvate ' + $nomi.Count + ' cartelle: tutte OK.') -ForegroundColor Green } else { Write-Host ("Attenzione: $ko su " + $nomi.Count + ' con esito diverso da OK (vedi log).') -ForegroundColor Red }
+    return $ko
+}
+function Menu-Salva {
+    # sottomenu SALVA CARTELLE: T tutti, Spazio seleziona, G salva le selezionate, Invio/ESC torna al principale
+    $cart = @(Get-ChildItem -LiteralPath $Radice -Directory | Where-Object { $_.Name -match '^\d\d_' -and $_.Name -ne '98_TARGET' } | Sort-Object Name | ForEach-Object { $_.Name })
+    $cart += 'BAT'
+    $marc = @{}; $cur = 0; $msg = ''
+    while ($true) {
+        Pulisci
+        Write-Host '  SALVA CARTELLE  |  salvataggi per crate in SALVATAGGI  ' -ForegroundColor Black -BackgroundColor Yellow
+        Write-Host ('  ' + (Join-Path $Radice 'SALVATAGGI')) -ForegroundColor Cyan
+        Write-Host ''
+        Write-Host '  [T] TUTTI: ogni cartella 01-99 una per una e la radice (file liberi, .git, ACCESS)' -ForegroundColor Yellow
+        Write-Host '  [U] tutto il progetto in un solo archivio      [R] solo la radice (cartelle e file liberi)'
+        Write-Host '  [C] console del bat (scegli tu)                [V] apri SALVATAGGI   [L] ultimo log'
+        Write-Host ''
+        Write-Host '  -- SELEZIONE (Spazio spunta, G salva le spuntate, X toglie le spunte) --' -ForegroundColor DarkYellow
+        for ($i = 0; $i -lt $cart.Count; $i++) {
+            $m = '[ ]'; if ($marc.ContainsKey($cart[$i])) { $m = '[x]' }
+            $riga = ('{0} {1,-18} ultimo salvataggio: {2}' -f $m, $cart[$i], (Ultimo-Salvataggio $cart[$i]))
+            if ($i -eq $cur) { Write-Host ('> ' + $riga.PadRight(76)) -ForegroundColor Black -BackgroundColor White } else { Write-Host ('  ' + $riga) }
+        }
+        Write-Host ''
+        if ($msg) { Write-Host ('  ' + $msg) -ForegroundColor Green; $msg = '' }
+        Write-Host "  $su$giu scegli   Spazio spunta   G salva le spuntate   T tutti   INVIO o ESC torna al menu principale" -ForegroundColor DarkGray
+        $k = Leggi-Tasto
+        if ($k.Nome -eq 'Fine' -or $k.Nome -eq 'Enter' -or $k.Nome -eq 'Esc' -or $k.Char -ieq 'q') { return 0 }
+        elseif ($k.Nome -eq 'Up') { $cur = ($cur - 1 + $cart.Count) % $cart.Count }
+        elseif ($k.Nome -eq 'Down') { $cur = ($cur + 1) % $cart.Count }
+        elseif ($k.Char -eq ' ') { $n = $cart[$cur]; if ($marc.ContainsKey($n)) { $marc.Remove($n) } else { $marc[$n] = $true } }
+        elseif ($k.Char -ieq 'x') { $marc = @{} }
+        elseif ($k.Char -ieq 'g') {
+            $sc = @($cart | Where-Object { $marc.ContainsKey($_) })
+            if ($sc.Count -eq 0) { $msg = 'Nessuna cartella spuntata: usa Spazio.' }
+            elseif ($Simula) { Naviga-Log ('SALVA selezione ' + ($sc -join ',')) 'simulato'; $msg = 'simulato: salverei ' + ($sc -join ', ') }
+            else { Pulisci; $rc = Az-SalvaVarie $sc; Naviga-Log ('SALVA selezione ' + ($sc -join ',')) $rc; Pausa; if ($rc -eq 0) { $marc = @{} } }
+        }
+        else {
+            $azione = $null; $testo = ''
+            switch -CaseSensitive -Regex ($k.Char.ToUpper()) {
+                '^T$' { $azione = { Az-Hash 'Genera' | Out-Null; Az-Salva 'A' 'tutte le cartelle e la radice' }; $testo = 'SALVA TUTTI' }
+                '^U$' { $azione = { Az-Salva 'TUTTO' 'tutto il progetto in un solo archivio' }; $testo = 'SALVA TUTTO in un archivio' }
+                '^R$' { $azione = { Az-Salva 'RADICE' 'la radice (file liberi, .git, .cargo, BAT, cartella ACCESS)' }; $testo = 'SALVA RADICE' }
+                '^C$' { $azione = { Az-SalvaConsole }; $testo = 'Console salva cartelle' }
+                '^V$' { $azione = { Start-Process explorer.exe (Join-Path $Radice 'SALVATAGGI'); 0 }; $testo = 'Apri SALVATAGGI' }
+                '^L$' { $azione = { Az-UltimoLog }; $testo = 'Ultimo log di salvataggio' }
+            }
+            if ($azione) {
+                if ($Simula) { Naviga-Log $testo 'simulato'; $msg = 'simulato: ' + $testo }
+                else { Pulisci; Write-Host ('ESEGUO: ' + $testo) -ForegroundColor Cyan; $rc = 2; try { $o = & $azione; if ($o -is [int]) { $rc = $o } elseif ($o -is [array] -and $o[-1] -is [int]) { $rc = $o[-1] } } catch { Write-Host ('ERRORE: ' + $_.Exception.Message) -ForegroundColor Red }; Naviga-Log $testo $rc; Pausa }
+            }
+        }
+    }
+}
+function Macro($chiave, $testo) { [pscustomobject]@{ Tipo = 'macro'; Chiave = $chiave; Testo = $testo; Path = ''; Blocco = $null } }
+function Torna($testo) { [pscustomobject]@{ Tipo = 'torna'; Chiave = '0'; Testo = $testo; Path = ''; Blocco = $null } }
+# Menu principale: una lettera per menu (maiuscola o minuscola). Invio apre il sottomenu.
+function Voci-Radice {
+    $v = New-Object System.Collections.Generic.List[object]
+    $v.Add((Sep 'AZIONI RAPIDE (una lettera)'))
+    $v.Add((Voce 'M' 'AVVIO MASTER PLAN: lo aggiorna se serve e lo apre nel browser' { Az-MasterPlan '' $false }))
+    $v.Add((Voce 'D' 'DEBUG: compila il workspace in debug (e avvia master.exe se esiste)' { Az-Compila 'debug' }))
+    $v.Add((Voce 'R' 'RELEASE: compila il workspace in release (lento, scrive in 98_TARGET\release)' { Az-Compila 'release' }))
+    $v.Add((Sep 'MENU (lettera o frecce + Invio)'))
+    $v.Add((Macro 'P' 'MASTER PLAN: altre voci, rigenerazione forzata, specifiche del navigatore'))
+    $v.Add((Macro 'C' 'COLLAUDO E COMPILAZIONE: collaudo, debug, release, controllo livelli'))
+    $v.Add((Macro 'K' 'CATALOGO E MICRO: catalogo dei codici, raccordi, nuovo micro'))
+    $v.Add((Macro 'S' 'SALVATAGGI: salva cartelle, apri SALVATAGGI'))
+    $v.Add((Macro 'G' 'GIT, CLAUDE E AMBIENTE: git, Claude, profili, log'))
+    $v.Add((Macro 'H' 'GITHUB: repository separate RUST_<NN>_<COD>, piano, prerequisiti e stato'))
+    $v.Add(([pscustomobject]@{ Tipo = 'livelli'; Chiave = 'L'; Testo = 'LIVELLI E CARTELLE: naviga 01, 02, 03... e i loro micro'; Path = ''; Blocco = $null }))
+    $v.Add((Sep 'USCITA'))
+    $v.Add(([pscustomobject]@{ Tipo = 'esci'; Chiave = 'Q'; Testo = 'ESCI dal navigatore'; Path = ''; Blocco = $null }))
+    return $v
+}
+# Sottomenu di un menu principale. Ogni menu finisce con la voce 0 ESCI (torna al menu principale; vale anche ESC).
+function Voci-Macro($chiave) {
+    $v = New-Object System.Collections.Generic.List[object]
+    switch ($chiave) {
+        'P' {
+            $v.Add((Sep 'MASTER PLAN'))
+            $v.Add((Voce '1' 'Avvia il master plan: lo aggiorna se serve e lo apre nel browser' { Az-MasterPlan '' $false }))
+            $v.Add((Voce '2' 'Rigenera il master plan (forzato, dopo modifiche a TODO, DONE, regole, catalogo) e aprilo' { Az-MasterPlan '' $true }))
+            $v.Add((Voce '3' 'Apri la pagina NAVIGATORE (specifiche dei menu)' { Az-MasterPlan '_s_navigatore' $false }))
+            $v.Add((Voce '4' 'Apri TODO generale (attivita da fare)' { Az-MasterPlan '_s_todo' $false }))
+            $v.Add((Voce '5' 'Apri DONE generale (cosa e fatto)' { Az-MasterPlan '_s_done' $false }))
+            $v.Add((Voce '6' 'Apri CLAUDE: regole di programmazione e tabella dei menu' { Az-MasterPlan '_s_claude' $false }))
+            $v.Add((Voce '7' 'Apri il PIANO di progetto e le decisioni' { Az-MasterPlan '_s_piano' $false }))
+            $v.Add((Voce '8' 'Apri il CATALOGO CODICI (tutti i progetti e i micro)' { Az-MasterPlan '_s_catalogo' $false }))
+            $v.Add((Voce '9' 'Apri il master plan di UN livello (04_CASA, 05_COND, ...): chiede il livello' { Az-MasterLivello }))
+        }
+        'C' {
+            $v.Add((Sep 'COLLAUDO E COMPILAZIONE'))
+            $v.Add((Voce '1' 'Collaudo: fmt, clippy, test' { Az-Collaudo }))
+            $v.Add((Voce '2' 'DEBUG: compila il workspace in debug (e avvia master.exe se esiste)' { Az-Compila 'debug' }))
+            $v.Add((Voce '3' 'RELEASE: compila il workspace in release (lento, scrive in 98_TARGET\release)' { Az-Compila 'release' }))
+            $v.Add((Voce '4' 'Controlla i livelli: catalogo contro cartelle su disco' { Esegui-Script 'CONTROLLA_LIVELLI.ps1' @() }))
+        }
+        'K' {
+            $v.Add((Sep 'CATALOGO E MICRO'))
+            $v.Add((Voce '1' 'Controlla il catalogo dei codici' { Esegui-Script 'GENERA_RACCORDI.ps1' @('-SoloControlli') }))
+            $v.Add((Voce '2' 'Genera i raccordi CODICI_<COD>.MD' { if (Chiedi-SI 'Scrivo i raccordi nelle cartelle dei micro.') { Esegui-Script 'GENERA_RACCORDI.ps1' @() } else { 1 } }))
+            $v.Add((Voce '3' 'Ricrea 03_CODICI.mdb dal csv (il vecchio va in SALVATAGGI)' { if (Chiedi-SI 'Ricreo il catalogo .mdb.') { Esegui-Script 'CREA_CATALOGO_MDB.ps1' @('-Ricrea') } else { 1 } }))
+            $v.Add((Voce '4' 'Nuovo micro' { Az-NuovoMicro '' '' }))
+            $v.Add((Voce '5' 'Scanner Access: inventario e controllo nomi di un .mdb (lavora su una copia)' { Az-ScannerMdb }))
+        }
+        'S' {
+            $v.Add((Sep 'SALVATAGGI'))
+            $v.Add(((Voce '1' 'SALVA CARTELLE: menu di salvataggio (T tutti, selezione di piu cartelle, console)' { Menu-Salva }) | Add-Member -NotePropertyName Sim -NotePropertyValue $true -PassThru))
+            $v.Add((Voce '2' 'Apri la cartella SALVATAGGI' { Start-Process explorer.exe (Join-Path $Radice 'SALVATAGGI'); 0 }))
+        }
+        'H' {
+            $v.Add((Sep 'GITHUB'))
+            $v.Add((Voce '1' 'Piano delle repository separate RUST_<NN>_<COD> (macro e micro) e controllo dei prerequisiti: sola lettura' { Esegui-Script 'GITHUB_PIANO.ps1' @() }))
+            $v.Add((Voce '2' 'Stato di tutte le repository: RUST_PROJECT e le cartelle del catalogo che hanno un .git (sola lettura)' { Az-GitTutte }))
+            $v.Add((Voce '3' 'Inizializza le repository: git init per cartella e blocco .gitignore dal catalogo (tutte o una; nessun commit)' { Az-GitRep 'Inizializza' }))
+            $v.Add((Voce '4' 'Collega origin su GitHub (tutte o una): chiede l''account' { Az-GitRep 'Remote' }))
+            $v.Add((Voce '5' 'COMMIT: collettivo (tutto l''albero) o di una sola repository; chiede il messaggio' { Az-GitRep 'Commit' }))
+            $v.Add((Voce '6' 'PUSH: collettivo o di una sola repository; chiede SI sempre (mai --force)' { Az-GitRep 'Push' }))
+            $v.Add((Voce '7' 'PULL: collettivo o di una sola repository; solo --ff-only e solo senza commit da inviare' { Az-GitRep 'Pull' }))
+            $v.Add((Voce '8' 'HASH: crea il file hash dell''originale (CASA); si crea anche a ogni commit collettivo e a ogni salvataggio collettivo' { Az-Hash 'Genera' }))
+            $v.Add((Voce '9' 'HASH: verifica questa copia contro l''originale (dopo il pull su un altro PC: ufficio, San Giorno)' { Az-Hash 'Verifica' }))
+        }
+        'G' {
+            $v.Add((Sep 'GIT, CLAUDE E AMBIENTE'))
+            $v.Add((Voce '1' 'Apri Claude in una nuova scheda (RUST_PROJECT)' { Az-Claude $Radice }))
+            $v.Add((Voce '2' 'Aggiorna i profili di Windows Terminal' { if (Chiedi-SI 'Aggiorno settings.json di Windows Terminal (con backup).') { Esegui-Script 'AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1' @() } else { 1 } }))
+            $v.Add((Voce '3' 'Stato di git' { Az-Git }))
+            $v.Add((Voce '4' 'Apri la cartella dei log' { Start-Process explorer.exe (Join-Path $Radice 'LOG'); 0 }))
+            $v.Add((Voce '5' 'Ricostruzione del progetto da GitHub' { Az-NonCostruita 'Ricostruzione da GitHub' 'Da sviluppare: clone del repository, copia di cio'' che git non ha da SALVATAGGI, cargo check.' }))
+        }
+    }
+    $v.Add((Sep 'USCITA'))
+    $v.Add((Torna 'ESCI: torna al menu principale (anche ESC)'))
+    return $v
+}
+function Voci-Nodo($path) {
+    $v = New-Object System.Collections.Generic.List[object]
+    $rel = Rel $path
+    if ($rel -eq '') {
+        $v.Add((Sep 'LIVELLI E CARTELLE (frecce + Invio)'))
+    } else {
+        $v.Add((Sep 'AZIONI SU QUESTA CARTELLA'))
+        $v.Add((Voce 'C' 'Apri Claude qui (scheda con il profilo del livello)' { Az-Claude $path }))
+        $nome = $rel
+        if ($rel -match '^\d\d_') { $v.Add((Voce 'S' "Salva questa cartella ($rel)" { Az-Salva $nome })) }
+        $mpid = $rel -replace '\\', '/'
+        if ($rel -notmatch '^\d\d_') { $mpid = '' }
+        $v.Add((Voce 'M' 'Apri la pagina di questa cartella nel master plan' { Az-MasterPlan $mpid $false }))
+        $v.Add((Voce 'E' 'Apri in Esplora risorse' { Start-Process explorer.exe $path; 0 }))
+        $v.Add((Voce 'K' 'Mostra CLAUDE.md' { Az-Mostra (Join-Path $path 'CLAUDE.md') 40 }))
+        $v.Add((Voce 'D' 'Mostra TODO.md' { Az-Mostra (Join-Path $path 'TODO.md') 40 }))
+        if ($cat.ContainsKey($rel)) {
+            $riga = $cat[$rel]; $liv = $riga.Livello; $cod = $riga.Codice
+            $v.Add((Voce 'R' "Mostra il raccordo CODICI_$cod.MD" { Az-Mostra (Join-Path $path "CODICI_$cod.MD") 60 }))
+            if (([int]$liv -ge 4 -and [int]$liv -le 9) -or [int]$liv -eq 96) { $v.Add((Voce 'N' "Nuovo micro dentro $cod" { Az-NuovoMicro $liv $cod })) }
+        }
+        $v.Add((Sep 'CARTELLE CONTENUTE (frecce + Invio)'))
+    }
+    $sub = Get-ChildItem -LiteralPath $path -Directory -ErrorAction SilentlyContinue | Where-Object { $nascoste -notcontains $_.Name } | Sort-Object Name
+    foreach ($d in $sub) { $v.Add([pscustomobject]@{ Tipo = 'cartella'; Chiave = ''; Testo = $d.Name; Path = $d.FullName; Blocco = $null }) }
+    if (@($sub).Count -eq 0) { $v.Add((Sep '(nessuna cartella contenuta)')) }
+    return $v
+}
+
+# ---------------------------------------------------------------- disegno
+function Pulisci { if (-not $Simula) { try { Clear-Host } catch {} } else { Write-Host ('-' * 70) } }
+function Accorcia([string]$p, [int]$max) {
+    # un percorso lungo si accorcia al centro con ... cosi' sta sempre su una riga sola (niente ritorni a capo)
+    if ($p.Length -le $max) { return $p }
+    $a = [int](($max - 3) * 0.4); $b = $max - 3 - $a
+    return $p.Substring(0, $a) + '...' + $p.Substring($p.Length - $b)
+}
+function Mostra($pila, $voci, $sel, $in) {
+    $nodo = $pila[$pila.Count - 1]
+    $rel = Rel $nodo
+    $liv = $pila.Count - 1
+    $desc = Descrizione $nodo
+    if ($macro) { $titolo = 'MENU ' + $macro + ' - ' + ($voci | Where-Object { $_.Tipo -eq 'sep' } | Select-Object -First 1).Testo }
+    elseif ($rel -eq '' -and $pila.Count -eq 1) { $titolo = 'RUST_PROJECT - MENU PRINCIPALE' }
+    elseif ($rel -eq '') { $titolo = 'LIVELLI E CARTELLE' }
+    else { $titolo = (Split-Path $nodo -Leaf); if ($desc) { $titolo += ' - ' + $desc } }
+    $col = ColoreNodo $nodo
+    try { $Host.UI.RawUI.WindowTitle = "NAVIGATORE - $titolo" } catch {}
+    Pulisci
+    $fg = 'Black'; if ($col -in @('Blue', 'DarkGray', 'DarkMagenta', 'DarkCyan', 'Red', 'Magenta')) { $fg = 'White' }
+    $etich = if ($macro -or $pila.Count -eq 1) { 'MENU' } else { 'LIVELLO ' + ($pila.Count - 2) }   # la lista delle cartelle e' il livello 0, 02_BASE il livello 1
+    $w = 100; try { $w = $Host.UI.RawUI.WindowSize.Width - 1 } catch {}
+    $w = [Math]::Max(60, [Math]::Min($w, 118))
+    $stelle = '*' * $w
+    Write-Host $stelle -ForegroundColor Yellow
+    Write-Host ('***   NAVIGATORE RUST_PROJECT   versione ' + $Versione) -ForegroundColor Yellow
+    Write-Host $stelle -ForegroundColor Yellow
+    Write-Host 'CARTELLA:' -ForegroundColor DarkYellow
+    Write-Host ('  ' + (Accorcia $nodo ($w - 2))) -ForegroundColor Cyan
+    Write-Host 'LOG:' -ForegroundColor DarkYellow
+    Write-Host ('  ' + (Accorcia (Join-Path $Radice 'LOG\NAVIGATORE_LOG.txt') ($w - 2))) -ForegroundColor Cyan
+    Write-Host $stelle -ForegroundColor Yellow
+    Write-Host ('  {0}  |  {1}  ' -f $etich, $titolo) -ForegroundColor $fg -BackgroundColor $col
+    Write-Host ''
+    $h = 40; try { $h = $Host.UI.RawUI.WindowSize.Height } catch {}
+    $vis = [Math]::Max(6, $h - 16)
+    $inizio = [Math]::Max(0, [Math]::Min($sel - [int]($vis / 2), $voci.Count - $vis))
+    $fine = [Math]::Min($voci.Count, $inizio + $vis)
+    # menu principale e sottomenu: due colonne se la finestra e' larga (Sinistra/Destra cambiano colonna); il testo intero della voce scelta sta sotto
+    $meta = [int][Math]::Ceiling($voci.Count / 2)
+    $script:due = (($macro -or $pila.Count -eq 1) -and $w -ge 100 -and $meta -le $vis)
+    if ($script:due) {
+        $script:meta = $meta
+        $cw = [int](($w - 4) / 2)
+        for ($r = 0; $r -lt $meta; $r++) {
+            foreach ($idx in @($r, ($r + $meta))) {
+                if ($idx -ge $voci.Count) { continue }
+                $x = $voci[$idx]
+                if ($x.Tipo -eq 'sep') { $cella = '-- ' + $x.Testo + ' --' } elseif ($x.Chiave) { $cella = ('[{0}] {1}' -f $x.Chiave, $x.Testo) } else { $cella = $x.Testo }
+                if ($cella.Length -gt ($cw - 3)) { $cella = $cella.Substring(0, $cw - 6) + '...' }   # taglio in fondo: il testo intero e' sotto la lista
+                if ($idx -eq $sel) { Write-Host ('> ' + $cella.PadRight($cw - 2)) -NoNewline -ForegroundColor Black -BackgroundColor White }
+                elseif ($x.Tipo -eq 'sep') { Write-Host ('  ' + $cella.PadRight($cw - 2)) -NoNewline -ForegroundColor DarkYellow }
+                else { Write-Host ('  ' + $cella.PadRight($cw - 2)) -NoNewline }
+            }
+            Write-Host ''
+        }
+        Write-Host ''
+        Write-Host ('  ' + $voci[$sel].Testo) -ForegroundColor Cyan
+        $inizio = 0; $fine = 0
+    }
+    if ($inizio -gt 0) { Write-Host "   ... ($inizio sopra)" -ForegroundColor DarkGray }
+    for ($i = $inizio; $i -lt $fine; $i++) {
+        $x = $voci[$i]
+        if ($x.Tipo -eq 'sep') { Write-Host ('  -- ' + $x.Testo + ' --') -ForegroundColor DarkYellow; continue }
+        if ($x.Tipo -eq 'cartella' -and -not $x.Chiave) {
+            $d = ''; $r2 = Rel $x.Path; $dd = Descrizione $x.Path; if ($dd) { $d = '   ' + $dd }
+            $testo = ('{0}{1}' -f '  ', ($x.Testo + '\').PadRight(22)) + $d.Trim()
+        } elseif ($x.Chiave) { $testo = ('  [{0}] {1}' -f $x.Chiave, $x.Testo) } else { $testo = '  ' + $x.Testo }
+        if ($i -eq $sel) { Write-Host ('> ' + $testo.TrimStart().PadRight(78)) -ForegroundColor Black -BackgroundColor White }
+        else { Write-Host ('  ' + $testo.TrimStart()) }
+    }
+    if (-not $script:due -and $fine -lt $voci.Count) { Write-Host "   ... ($($voci.Count - $fine) sotto)" -ForegroundColor DarkGray }
+    Write-Host $stelle -ForegroundColor Yellow
+    $lr = ''; if ($script:due) { $lr = '   sinistra/destra: colonna' }
+    if ($macro) { $f = "$su$giu scegli$lr   Invio esegue   numero: voce diretta   ESC o 0 torna al menu principale   Q esci" }
+    elseif ($liv -eq 0) { $f = "$su$giu scegli$lr   Invio apre il menu o esegue   lettera: azione o menu diretti   ESC o Q esce" }
+    else { $f = "$su$giu scegli   Invio apri/esegui   ESC su di un livello   0 o Home menu principale   Q esci" }
+    Write-Host $f -ForegroundColor Green
+}
+function Prossimo([object[]]$voci, [int]$da, [int]$verso) {
+    $n = $voci.Count; $i = $da
+    for ($k = 0; $k -lt $n; $k++) {
+        $i = $i + $verso
+        if ($i -lt 0) { $i = $n - 1 }
+        if ($i -ge $n) { $i = 0 }
+        if ($voci[$i].Tipo -ne 'sep') { return $i }
+    }
+    return $da
+}
+
+# ---------------------------------------------------------------- ciclo principale
+$pila = New-Object System.Collections.Generic.List[string]
+$pila.Add($Radice)
+$macro = ''          # lettera del menu principale aperto ('' = nessuno)
+function Vista { if ($macro) { return Voci-Macro $macro } elseif ($pila.Count -eq 1) { return Voci-Radice } else { return Voci-Nodo $pila[$pila.Count - 1] } }
+$voci = Vista
+$sel = Prossimo $voci -1 1
+$chiudi = $false
+while (-not $chiudi) {
+    Mostra $pila $voci $sel $true
+    $k = Leggi-Tasto
+    $livello = $pila.Count - 1
+    $apri = $false; $diretta = $null; $cambia = $false
+    if ($k.Nome -eq 'Fine') { break }
+    elseif ($k.Nome -eq 'Up') { $sel = Prossimo $voci $sel -1 }
+    elseif ($k.Nome -eq 'Down') { $sel = Prossimo $voci $sel 1 }
+    elseif (($k.Nome -eq 'Left' -or $k.Nome -eq 'Right') -and $script:due) {
+        $dst = if ($k.Nome -eq 'Right') { $sel + $script:meta } else { $sel - $script:meta }
+        if ($dst -ge 0 -and $dst -lt $voci.Count) { if ($voci[$dst].Tipo -eq 'sep') { $dst = Prossimo $voci $dst 1 }; $sel = $dst }
+    }
+    elseif ($k.Nome -eq 'Home' -or ($k.Char -eq '0')) {
+        if ($macro) { $macro = ''; $cambia = $true }
+        elseif ($livello -eq 0) { $chiudi = $true }
+        else { $pila.RemoveRange(1, $pila.Count - 1); $cambia = $true }
+    }
+    elseif ($k.Nome -eq 'Esc') {
+        if ($macro) { $macro = ''; $cambia = $true }
+        elseif ($livello -eq 0) { $chiudi = $true }
+        else { $pila.RemoveAt($pila.Count - 1); $cambia = $true }
+    }
+    elseif ($k.Nome -eq 'Enter') { $apri = $true }
+    elseif ($k.Char -ieq 'q') { $chiudi = $true }
+    elseif ($k.Char -ne '') { $diretta = $voci | Where-Object { $_.Chiave -and $_.Chiave -ieq $k.Char } | Select-Object -First 1 }
+    $voce = $null
+    if ($apri) { $voce = $voci[$sel] } elseif ($diretta) { $voce = $diretta }
+    if ($voce) {
+        if ($voce.Tipo -eq 'macro') { $macro = $voce.Chiave; $cambia = $true }
+        elseif ($voce.Tipo -eq 'torna') { $macro = ''; $cambia = $true }
+        elseif ($voce.Tipo -eq 'esci') { $chiudi = $true }
+        elseif ($voce.Tipo -eq 'livelli') { $pila.Add($Radice); $cambia = $true }
+        elseif ($voce.Tipo -eq 'cartella') { $pila.Add($voce.Path); $cambia = $true }
+        elseif ($voce.Tipo -eq 'azione') {
+            Pulisci
+            Write-Host ("ESEGUO: " + $voce.Testo) -ForegroundColor Cyan
+            if ($Simula -and -not $voce.Sim) { Write-Host '(simulato: la voce non viene eseguita)' -ForegroundColor DarkGray; Naviga-Log $voce.Testo 'simulato' }
+            else {
+                $rc = 2
+                try { $out = & $voce.Blocco $voce; $rc = $LASTEXITCODE; if ($out -is [int]) { $rc = $out } elseif ($out -is [array] -and $out.Count -gt 0 -and $out[-1] -is [int]) { $rc = $out[-1] } elseif ($null -eq $rc) { $rc = 0 } }
+                catch { Write-Host ("ERRORE: " + $_.Exception.Message) -ForegroundColor Red }
+                Naviga-Log $voce.Testo $rc
+                Pausa
+            }
+        }
+    }
+    if ($cambia) { $voci = Vista; $sel = Prossimo $voci -1 1 }
+}
+Pulisci
+Write-Host 'Navigatore chiuso.'
+exit 0

@@ -1,0 +1,60 @@
+# RUST_PROJECT - repository RUST_PROJECT (radice). Le cartelle con una repository propria (macro e micro del catalogo) si aggiungeranno qui
+# in un blocco generato dal catalogo, quando le repository verranno create (PROCESSO.md, sezione Git; piano, sezione 8)
+
+# build
+/target/
+/98_TARGET/
+
+# master plan generato (si rigenera con 01_MASTER_PLAN\genera_master_plan.py)
+**/MASTER_PLAN*.html
+
+# log e archivi locali (non vanno su GitHub)
+/LOG/
+/24_LOG/
+/20_LOG/
+# vecchi log dentro 20_UTIL (ex 20_LOG): restano in locale; il resto di 20_UTIL e' da definire e va su git
+/20_UTIL/NAVIGATORE_LOG.txt
+/20_UTIL/NAVIGATORE/
+/SALVATAGGI/
+**/AA_SALVATAGGI/
+**/AA_BACKUP_GITHUB/
+**/BACKUP_*/
+/ACCESS/
+/AA_ARCHIVIO_ACCESS/
+
+# database Access e file di lavoro (le versioni stanno in git, i .mdb no)
+*.mdb
+*.accdb
+*.ldb
+*.laccdb
+
+# file personali della radice: restano solo sul PC di casa, non vanno su GitHub (le repository sono pubbliche)
+/README_APPUNTI_PERSONALI.md
+/Project_MSYS_PROJECT.sublime-project
+
+# editor
+*.sublime-workspace
+.vscode/
+.idea/
+
+# sistema
+Thumbs.db
+desktop.ini
+
+# TEMPORANEO: resta nella radice un file del vecchio progetto Access; la riga si toglie quando il file viene tolto a mano
+/MSYS_COMANDI.txt
+
+# >>> REPOSITORY FIGLIE E FILE DI SERVIZIO (generato da BAT\GIT_REPOSITORY.ps1 dal catalogo: non modificare a mano) >>>
+/02_BASE/
+/96_LIB/
+/04_CASA/
+/05_COND/
+/06_LLPP/
+/07_PRES/
+/08_LOTT/
+/09_ALTR/
+/50_SQLI/
+/01_MASTER_PLAN/
+/03_CODICI/
+/95_HASH/
+# <<< REPOSITORY FIGLIE E FILE DI SERVIZIO <<<

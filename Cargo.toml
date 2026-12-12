@@ -1,0 +1,21 @@
+# Workspace unico del progetto Rust (piano: PIANO_PROGETTO_RUST.md, sezioni 3 e 4).
+# I crate si aggiungono qui quando vengono creati (fase F4/F5): 02_BASE, macro, micro, 10_MASTER.
+# I glob elencano solo cartelle che hanno un Cargo.toml: se ne aggiungono man mano.
+[workspace]
+resolver = "3"
+members = ["02_BASE/*", "04_CASA/04_TARI", "04_CASA", "04_CASA/04_AUTO", "04_CASA/04_AUTO/04_ASSI", "04_CASA/04_AUTO/04_BOLL", "04_CASA/04_AUTO/04_LIBR", "04_CASA/04_IMUU", "04_CASA/04_SPES", "06_LLPP/06_MANU", "06_LLPP/06_PATR", "05_COND", "06_LLPP", "07_PRES", "08_LOTT", "09_ALTR", "96_LIB", "50_SQLI"]
+exclude = ["ACCESS", "target", "98_TARGET", "02_BASE/TEMPLATE_MICRO"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "LicenseRef-Proprietary"
+publish = false
+
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
