@@ -2,6 +2,11 @@
 
 Voci nuove in cima. Le liste del vecchio progetto Access sono in `AA_ARCHIVIO_ACCESS\MSYS_ACCESS_2026-12-12\DONE_MSYS_ACCESS.md`.
 
+## RUST - file personali tolti dalla repository della radice (2026-12-12)
+- `README_APPUNTI_PERSONALI.md` e `Project_MSYS_PROJECT.sublime-project` tolti da git (`git rm --cached`, righe nel `.gitignore`); **restano sul disco** e nei salvataggi locali (regola 7). Le repository sono pubbliche.
+- I tre commit locali della radice (mai inviati: il remoto era vuoto) sono stati riuniti in uno solo senza i due file, cosi' non restano nella storia; verificato (`git log --all` e albero: nessuna traccia). Nessun `--force`, nessun push.
+- File hash: il `README_APPUNTI_PERSONALI.md` non entra piu' nel perimetro. Regola in `PROCESSO.md` (sezione Git). Radice pronta per il push: serve il `SI`.
+
 ## RUST - primo push su GitHub: 8 repository (2026-12-12)
 - **Inviate con successo** (`git push -u origin HEAD`, senza `--force`, ramo `main`): `RUST_01_MASTER_PLAN`, `RUST_02_BASE`, `RUST_03_CODICI`, `RUST_04_CASA`, `RUST_05_COND`, `RUST_06_LLPP`, `RUST_07_PRES`, `RUST_09_ALTR`. Le repository su GitHub sono **pubbliche** (verificato con richiesta anonima).
 - **Non inviata: `RUST_PROJECT`** (la radice): contiene `README_APPUNTI_PERSONALI.md` (note personali, 295 righe) e `Project_MSYS_PROJECT.sublime-project`; aspetta la decisione dell'utente (vedi TODO). Nessuna credenziale o token nei file inviati (controllato).

@@ -14,7 +14,7 @@ D2 motore dati (SQLite con trait, raccomandato, o Access/ODBC), D5 consegna eseg
 1. **F7 micro pilota** (`04_CASA\04_TARI`), **F8 master** (`99_MASTER`), **F9 navigatore**, **F10 migrazione degli altri micro**.
 
 ## NOTE
-- **PUSH DELLA RADICE `RUST_PROJECT` (da decidere per primo):** e' pubblica e contiene `README_APPUNTI_PERSONALI.md` e `Project_MSYS_PROJECT.sublime-project`. Scegliere: (a) toglierli prima (ignore + commit locale rifatto, non ancora inviato), (b) renderla privata su GitHub, (c) inviarla cosi'. Poi push con `SI`.
+- **PUSH DELLA RADICE `RUST_PROJECT`:** i file personali sono stati tolti (fatto); resta il push con `SI` (e verificare dal sito che non ci siano altri file da non rendere pubblici).
 - **Dopo la chiusura:** `DONE.md` e' stato modificato dopo l'ultimo commit/hash: rifare `Commit` collettivo (menu `H`, voce 5; rigenera il file hash) e il push delle repository modificate.
 - **Repository ancora da creare su GitHub** (a poche per volta: GitHub ha risposto "troppe repository troppo in fretta"): `RUST_95_HASH` (origin gia' impostato), `RUST_08_LOTT`, `RUST_50_SQLI`, `RUST_96_LIB`, i micro (`RUST_04_AUTO`, `04_ASSI`, `04_BOLL`, `04_LIBR`, `04_IMUU`, `04_SPES`, `04_TARI`, `06_MANU`, `06_PATR`; i 4 di `05_COND` non esistono ancora), `RUST_20_UTIL` quando sara' definita. Poi `Remote` (menu `H`, voce 4) e push. Sul sito: ramo predefinito `main` (se GitHub mostra un altro nome) e Topic `rust-project`.
 - **Voce `Z` (ricostruzione con `RUST_PROJECT_NUOVA`/`_OLD`)**: piano in `PROCESSO.md`, da costruire. **`RUST_ACCESS`** (i `.mdb` su GitHub): da progettare. **`20_UTIL`**: da definire (codice e riga nel catalogo).
