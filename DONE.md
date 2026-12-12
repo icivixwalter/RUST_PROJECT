@@ -4,6 +4,7 @@ Voci nuove in cima. Le liste del vecchio progetto Access sono in `AA_ARCHIVIO_AC
 
 ## RUST - chiusura della sessione: commit collettivo (2026-12-12)
 - Salvataggi fatti dall'utente; commit collettivo di tutto l'albero (`GIT_REPOSITORY.ps1 -Azione Commit -Tutte`, rigenera il file hash) con le modifiche della sessione: navigatore unico e avvio di Claude nella cartella madre, `RIORDINA_APPUNTI.ps1` e menu `T` SUBLIME TEXT, appunti personali riordinati, master plan (casella combinata, doppio clic, pulsanti - e +). Il push collettivo e' dopo il commit, con il `SI` dell'utente.
+- Trovato e corretto: `01_MASTER_PLAN\master_plan_modello.html` (sorgente del generatore) non era mai andato su git, perche' la riga `**/MASTER_PLAN*.html` del blocco generato lo escludeva (su Windows git non distingue maiuscole e minuscole). Aggiunta l'eccezione `!master_plan_modello.html` nel `.gitignore` di `01_MASTER_PLAN`, fuori dal blocco generato; il modello entra nel commit.
 
 ## RUST - master plan: pulsanti - e + per la grandezza dei caratteri (2026-12-12)
 - In alto a sinistra `-`, percentuale, `+`: passi del 10% (da 50% a 200%); clic sulla percentuale = torna a 100%; la scelta si ricorda nel browser. Tutte le grandezze dei caratteri del modello (16) seguono la percentuale, e anche la larghezza del menu a sinistra (al massimo meta' finestra). Modello `master_plan_modello.html`, master plan rigenerato, sintassi controllata con `node --check`; prova nel browser da fare.
