@@ -70,7 +70,7 @@ try {
     [System.IO.File]::WriteAllText($settingsPath, $out, (New-Object System.Text.UTF8Encoding($false)))
     $null = Get-Content -LiteralPath $settingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
     Log 'settings.json aggiornato e valido.'
-    Log 'Per usare un profilo: wt -p "RUST_PROJECT"  (oppure BAT\AVVIA_CLAUDE_RUST_PROJECT.bat, oppure il navigatore).'
+    Log 'Per usare un profilo: wt -p "RUST_PROJECT"  (oppure AVVIA_CLAUDE_RUST_PROJECT.bat nella cartella madre, oppure il navigatore).'
     Log 'ESITO: OK'
     exit 0
 }

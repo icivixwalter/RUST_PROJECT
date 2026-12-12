@@ -2,6 +2,31 @@
 
 Voci nuove in cima. Le liste del vecchio progetto Access sono in `AA_ARCHIVIO_ACCESS\MSYS_ACCESS_2026-12-12\DONE_MSYS_ACCESS.md`.
 
+## RUST - chiusura della sessione: commit collettivo (2026-12-12)
+- Salvataggi fatti dall'utente; commit collettivo di tutto l'albero (`GIT_REPOSITORY.ps1 -Azione Commit -Tutte`, rigenera il file hash) con le modifiche della sessione: navigatore unico e avvio di Claude nella cartella madre, `RIORDINA_APPUNTI.ps1` e menu `T` SUBLIME TEXT, appunti personali riordinati, master plan (casella combinata, doppio clic, pulsanti - e +). Il push collettivo e' dopo il commit, con il `SI` dell'utente.
+
+## RUST - master plan: pulsanti - e + per la grandezza dei caratteri (2026-12-12)
+- In alto a sinistra `-`, percentuale, `+`: passi del 10% (da 50% a 200%); clic sulla percentuale = torna a 100%; la scelta si ricorda nel browser. Tutte le grandezze dei caratteri del modello (16) seguono la percentuale, e anche la larghezza del menu a sinistra (al massimo meta' finestra). Modello `master_plan_modello.html`, master plan rigenerato, sintassi controllata con `node --check`; prova nel browser da fare.
+
+## RUST - master plan: casella combinata piu' grande, doppio clic apre/chiude tutti i menu (2026-12-12)
+- Idea 01.03 degli appunti. In `01_MASTER_PLAN\master_plan_modello.html`: caratteri della casella combinata a 16 px (elenco 15 px, descrizioni 13 px); doppio clic sulla casella = svuota e apre tutti i menu, doppio clic di nuovo = svuota e li chiude tutti (suggerimento sulla casella); all'apertura del master plan i menu sono tutti chiusi, anche con un indirizzo che punta a una pagina. Master plan rigenerato (ESITO OK), sintassi JavaScript controllata con `node --check`; prova nel browser da fare.
+
+## RUST - riordino degli appunti personali e menu SUBLIME TEXT nel navigatore (2026-12-12)
+- `README_APPUNTI_PERSONALI.md`: sezione IDEE riordinata per argomento (5 argomenti, 18 idee), titoli `##` (argomento) e `###` (idea, `NN.MM_`) che in Sublime si chiudono e si aprono; tra parentesi il numero vecchio (`ex NN`).
+- Nuovo `BAT\RIORDINA_APPUNTI.ps1`: rinumera solo la sezione `## IDEE` (il resto del file non cambia), manda le idee scritte fuori argomento in `DA SMISTARE`, sposta un'idea se le si cambia il prefisso `NN.xx_`; controlla che nessuna riga di testo vada persa e salva prima una copia in `SALVATAGGI\RADICE_Backup`; `-Prova` scrive il risultato solo nel log (`LOG\APPUNTI`). Provato su una copia (idea nuova, idea sciolta, spostamento, seconda passata senza modifiche) e poi sul file vero.
+- Navigatore: nuovo menu `T` SUBLIME TEXT (1 riordina, 2 prova, 3 apri il file in Sublime); altre procedure per Sublime si aggiungeranno qui o in un secondo menu. Master plan rigenerato.
+
+## RUST - avvio di Claude nella cartella madre (2026-12-12)
+- `AVVIA_CLAUDE_RUST_PROJECT.bat` spostato da `BAT` alla radice (`git mv`), accanto a `NAVIGATORE_RUST.bat`: si avvia subito con un doppio clic. Il navigatore lo richiama dalla radice (voci `G`-`1` e `C`): la logica dei profili resta in un solo posto. In `BAT` restano solo gli script di servizio.
+- Riferimenti aggiornati in `NAVIGATORE.ps1`, `AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1`, `PROCESSO.md` e `README_RUST_PROJECT.MD`; master plan rigenerato (ESITO OK).
+
+## RUST - navigatore unico nella cartella madre (2026-12-12)
+- Un solo ingresso: `NAVIGATORE_RUST.bat` nella radice avvia direttamente `BAT\NAVIGATORE.ps1` (passa anche i parametri, per esempio `-Tasti`). `BAT\NAVIGATORE_RUST_PROJECT.bat` e' stato mandato nel cestino: le sue funzioni sono riunite nel bat della radice. Il motore `NAVIGATORE.ps1` resta in `BAT`, tra gli script di servizio.
+- Riferimenti aggiornati in `PROCESSO.md`, `README_RUST_PROJECT.MD`, `NAVIGATORE.ps1` e `genera_master_plan.py`; master plan rigenerato (ESITO OK, 0 avvisi). Provato con `NAVIGATORE_RUST.bat -Tasti Esc`.
+
+## RUST - nota: le repository sono pubbliche (2026-12-12)
+- Decisione dell'utente: per ora tutte le repository su GitHub sono pubbliche e si lavora cosi'. Scritta in `97_REGOLE\PROCESSO.md` (sezione Git, "Visibilita'"): niente credenziali, token o dati personali su git; controllo del contenuto prima del primo push.
+
 ## RUST - file personali tolti dalla repository della radice (2026-12-12)
 - `README_APPUNTI_PERSONALI.md` e `Project_MSYS_PROJECT.sublime-project` tolti da git (`git rm --cached`, righe nel `.gitignore`); **restano sul disco** e nei salvataggi locali (regola 7). Le repository sono pubbliche.
 - I tre commit locali della radice (mai inviati: il remoto era vuoto) sono stati riuniti in uno solo senza i due file, cosi' non restano nella storia; verificato (`git log --all` e albero: nessuna traccia). Nessun `--force`, nessun push.

@@ -144,11 +144,10 @@ RUST_PROJECT\
 ├─ ACCESS\                                    progetti Access (fuori da git, solo salvataggi locali)
 ├─ BAT\                                       bat e script di servizio (fuori livello)
 │  ├─ AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1    crea i profili di Windows Terminal dal disco
-│  ├─ AVVIA_CLAUDE_RUST_PROJECT.bat           apre la scheda Claude col profilo del livello
 │  ├─ CREA_CATALOGO_MDB.ps1                   crea 03_CODICI.mdb dal csv e lo verifica
 │  ├─ GENERA_RACCORDI.ps1                     controlla il catalogo e genera i CODICI_<COD>.MD
-│  ├─ NAVIGATORE.ps1                          navigatore a frecce (titolo, percorso, ESC su, 0 generale)
-│  ├─ NAVIGATORE_RUST_PROJECT.bat             avvia il navigatore
+│  ├─ NAVIGATORE.ps1                          motore del navigatore a frecce (titolo, percorso, ESC su, 0 generale)
+│  ├─ RIORDINA_APPUNTI.ps1                    rinumera le IDEE di README_APPUNTI_PERSONALI.md (navigatore, menu T)
 │  ├─ NUOVO_MICRO.ps1                         crea o completa un micro dal modello e lo registra nel catalogo
 │  └─ SALVATAGGIO_LOCALE_7ZIP.BAT             salvataggio locale incrementale
 ├─ LOG\                                       log (fuori livello, fuori da git)
@@ -159,6 +158,8 @@ RUST_PROJECT\
 ├─ TODO.md                                    da dove ripartire
 ├─ DONE.md                                    cosa è fatto
 ├─ PIANO_PROGETTO_RUST.md                     piano e decisioni
+├─ NAVIGATORE_RUST.bat                        avvia il navigatore (unico ingresso)
+├─ AVVIA_CLAUDE_RUST_PROJECT.bat              apre la scheda Claude col profilo del livello
 ├─ Cargo.toml                                 workspace
 └─ Cargo.lock                                 versioni bloccate
 ```
@@ -213,6 +214,6 @@ Filtri: `P04_*` tutto CASA, `P04_AUTO_*` solo AUTO, `P04_ASSI_*` solo le assicur
 
 1. Si legge `TODO.md` e si riparte da lì.
 2. Si lavora a **casa** (sviluppo); in **ufficio** solo uso e pull.
-3. Salvataggio locale: `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` (in `SALVATAGGI`, log in `LOG`). Si lancia anche dal navigatore: `BAT\NAVIGATORE_RUST_PROJECT.bat`.
+3. Salvataggio locale: `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` (in `SALVATAGGI`, log in `LOG`). Si lancia anche dal navigatore: `NAVIGATORE_RUST.bat`.
 4. Commit e push su git solo su richiesta e con conferma.
 5. Si aggiornano `TODO.md` e `DONE.md` a ogni passo completato.

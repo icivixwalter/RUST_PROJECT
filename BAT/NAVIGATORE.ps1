@@ -1,6 +1,6 @@
 ﻿<#
  NAVIGATORE.ps1 - navigatore di RUST_PROJECT (menu a frecce).
- Uso:  BAT\NAVIGATORE_RUST_PROJECT.bat      (oppure powershell -File BAT\NAVIGATORE.ps1)
+ Uso:  NAVIGATORE_RUST.bat nella cartella madre (unico ingresso; oppure powershell -File BAT\NAVIGATORE.ps1)
  Tasti:  Su/Giu scelgono, Invio apre o esegue, ESC sale di un livello, 0 o Home torna al generale,
          numeri e lettere accanto alle voci le eseguono subito, Q esce.
          Nel generale (livello 0): ESC, 0 e Q escono.
@@ -157,7 +157,7 @@ function Az-ScannerMdb {
 }
 function Az-Claude($nodoPath) {
     $rel = Rel $nodoPath
-    $bat = Join-Path $Bat 'AVVIA_CLAUDE_RUST_PROJECT.bat'
+    $bat = Join-Path $Radice 'AVVIA_CLAUDE_RUST_PROJECT.bat'   # nella cartella madre (avvio diretto)
     if ($rel -eq '') { Start-Process -FilePath $bat -WindowStyle Hidden; return 0 }
     $top = ($rel -split '\\')[0]
     if ($top -match '^\d\d_' -or $top -eq 'BAT') {
@@ -304,6 +304,17 @@ function Az-GitTutte {
 }
 function Az-Git { Push-Location $Radice; & git status --short --branch | Out-Host; $rc = $LASTEXITCODE; Pop-Location; return $rc }
 function Az-NonCostruita($nome, $note) { Write-Host "$nome - non ancora costruita." -ForegroundColor Yellow; Write-Host $note; return 1 }
+# Sublime Text: file personali di Sublime (oggi README_APPUNTI_PERSONALI.md); altre procedure si aggiungono come voci del menu T
+$Sublime = @('C:\Program Files\Sublime Text\sublime_text.exe', 'C:\Program Files\Sublime Text 3\sublime_text.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
+function Az-RiordinaAppunti($prova) {
+    if ($prova) { return (Esegui-Script 'RIORDINA_APPUNTI.ps1' @('-Prova')) }
+    if (-not (Chiedi-SI 'Riordino la sezione IDEE di README_APPUNTI_PERSONALI.md (copia in SALVATAGGI\RADICE_Backup; il resto del file non cambia). Se il file e'' aperto in Sublime con modifiche non salvate, salvale prima.')) { Write-Host 'Annullato.'; return 1 }
+    return (Esegui-Script 'RIORDINA_APPUNTI.ps1' @())
+}
+function Az-ApriSublime($file) {
+    if (-not $Sublime) { Write-Host 'Sublime Text non trovato in C:\Program Files.' -ForegroundColor Yellow; return 1 }
+    Start-Process -FilePath $Sublime -ArgumentList ('"' + $file + '"'); return 0
+}
 
 # ---------------------------------------------------------------- voci di un nodo
 function Voce($chiave, $testo, $blocco) { [pscustomobject]@{ Tipo = 'azione'; Chiave = $chiave; Testo = $testo; Path = ''; Blocco = $blocco } }
@@ -390,6 +401,7 @@ function Voci-Radice {
     $v.Add((Macro 'S' 'SALVATAGGI: salva cartelle, apri SALVATAGGI'))
     $v.Add((Macro 'G' 'GIT, CLAUDE E AMBIENTE: git, Claude, profili, log'))
     $v.Add((Macro 'H' 'GITHUB: repository separate RUST_<NN>_<COD>, piano, prerequisiti e stato'))
+    $v.Add((Macro 'T' 'SUBLIME TEXT: riordina gli appunti personali (sezione IDEE), apri in Sublime'))
     $v.Add(([pscustomobject]@{ Tipo = 'livelli'; Chiave = 'L'; Testo = 'LIVELLI E CARTELLE: naviga 01, 02, 03... e i loro micro'; Path = ''; Blocco = $null }))
     $v.Add((Sep 'USCITA'))
     $v.Add(([pscustomobject]@{ Tipo = 'esci'; Chiave = 'Q'; Testo = 'ESCI dal navigatore'; Path = ''; Blocco = $null }))
@@ -442,6 +454,12 @@ function Voci-Macro($chiave) {
             $v.Add((Voce '7' 'PULL: collettivo o di una sola repository; solo --ff-only e solo senza commit da inviare' { Az-GitRep 'Pull' }))
             $v.Add((Voce '8' 'HASH: crea il file hash dell''originale (CASA); si crea anche a ogni commit collettivo e a ogni salvataggio collettivo' { Az-Hash 'Genera' }))
             $v.Add((Voce '9' 'HASH: verifica questa copia contro l''originale (dopo il pull su un altro PC: ufficio, San Giorno)' { Az-Hash 'Verifica' }))
+        }
+        'T' {
+            $v.Add((Sep 'SUBLIME TEXT: README_APPUNTI_PERSONALI.md'))
+            $v.Add((Voce '1' 'RIORDINA le idee: rinumera argomenti (##) e idee (###), sposta le idee fuori argomento in DA SMISTARE; il resto del file non cambia' { Az-RiordinaAppunti $false }))
+            $v.Add((Voce '2' 'PROVA del riordino: mostra cosa cambierebbe, senza scrivere il file (risultato nel log LOG\APPUNTI)' { Az-RiordinaAppunti $true }))
+            $v.Add((Voce '3' 'Apri README_APPUNTI_PERSONALI.md in Sublime Text' { Az-ApriSublime (Join-Path $Radice 'README_APPUNTI_PERSONALI.md') }))
         }
         'G' {
             $v.Add((Sep 'GIT, CLAUDE E AMBIENTE'))

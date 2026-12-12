@@ -1,3 +1,4 @@
 @echo off
-rem Avvia il NAVIGATORE di RUST_PROJECT (quello nuovo, in PowerShell: BAT\NAVIGATORE.ps1).
-call "%~dp0BAT\NAVIGATORE_RUST_PROJECT.bat"
+rem NAVIGATORE di RUST_PROJECT: unico ingresso, nella cartella madre (menu a frecce, motore in BAT\NAVIGATORE.ps1).
+rem Si lancia da Windows Terminal o con il doppio clic.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0BAT\NAVIGATORE.ps1" %*
