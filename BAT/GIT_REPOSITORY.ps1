@@ -2,25 +2,32 @@
  GIT_REPOSITORY.ps1 - git per le repository separate (una per macro e micro piu' RUST_PROJECT per la radice): stato, init, remote, commit, push, pull.
  Regole (97_REGOLE\PROCESSO.md, sezione Git): commit solo su richiesta (chi lancia lo script la fa), PUSH SEMPRE CON "SI" (anche se il navigatore ha
  la conferma spenta), MAI --force, pull solo --ff-only e solo se non c'e' niente da inviare ("prima del pull il push").
- Uso:  powershell -NoProfile -ExecutionPolicy Bypass -File BAT\GIT_REPOSITORY.ps1 -Azione <Stato|Inizializza|Remote|Salva|Commit|Push|Pull> (-Tutte | -Cartella <cartella>) [opzioni]
+ Uso:  powershell -NoProfile -ExecutionPolicy Bypass -File BAT\GIT_REPOSITORY.ps1 -Azione <Stato|Inizializza|Remote|Crea|GitHub|Salva|Commit|Push|Pull|ReportCommit|ReportPush> (-Tutte | -Cartella <cartella>) [opzioni]
    -Tutte        tutto l'albero: dal basso verso l'alto (prima i micro, poi i macro) e per ultima RUST_PROJECT (la radice).
    -Cartella     un progetto: la cartella come nel catalogo (04_CASA, 04_CASA\04_AUTO) con TUTTE le repository che ha sotto (i suoi micro),
                  dal basso verso l'alto; RADICE = la sola RUST_PROJECT.
    -Messaggio    messaggio del commit (obbligatorio per Commit; per Salva, se manca si fa solo il push).
-   -Proprietario account GitHub (per Remote): origin = https://github.com/<proprietario>/RUST_<NN>_<COD>.git
+   -Proprietario account GitHub (per Remote e Crea): origin = https://github.com/<proprietario>/RUST_<NN>_<COD>.git;
+                 se manca si prende dall'origin di RUST_PROJECT (la radice).
+   -Chiedi       per Salva lanciato da un bat di cartella: chiede il messaggio del commit se ci sono modifiche (vuoto = solo push).
    -UrlBase      al posto dell'indirizzo di GitHub, per le prove (origin = <UrlBase><nome>.git)
    -SiPush       solo per le prove automatiche: salta la domanda del SI del push. Dal navigatore non si usa mai.
    -Radice       albero da usare al posto di quello del progetto (prove).
  Inizializza: git init -b main in ogni cartella che non ha un .git e scrive nel .gitignore di ogni repository il blocco generato dal catalogo
    (cartelle figlie che hanno la loro repository e, per i micro e i macro, i file che non vanno su git: .mdb, ecc.). Non fa commit.
+ Crea: Inizializza + Remote; per le repository mai inviate apre la pagina di GitHub per crearla vuota (nome gia' scritto).
+ GitHub: apre nel browser la pagina GitHub della sola cartella scelta (dall'origin).
  Salva: commit (se c'e' il messaggio) e poi push, che chiede sempre SI: senza SI resta il solo commit locale. E' la voce del navigatore.
+ ReportCommit: i commit dal piu' recente, raggruppati: stesso messaggio nello stesso giorno su piu' repository = COLLETTIVO (letti da git log).
+ ReportPush: i push dal piu' recente (letti dal reflog del ramo remoto, "update by push"): push a meno di 5 minuti l'uno dall'altro = COLLETTIVO.
+   -Quanti = quanti gruppi mostrare (15). Il report resta anche nel log LOG\GIT.
  Commit: git add -A e git commit nelle repository con modifiche; rifiuta se il blocco di ignore manca (si rischierebbe di registrare una repository dentro l'altra).
  Log: LOG\GIT\GIT_<azione>_<data_ora>_LOG.txt e riga in LOG\NAVIGATORE_LOG.txt. Uscita: 0 OK, 1 avvisi o nulla da fare, 2 errore.
 #>
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('Stato', 'Inizializza', 'Remote', 'Salva', 'Commit', 'Push', 'Pull')][string]$Azione,
+    [Parameter(Mandatory = $true)][ValidateSet('Stato', 'Inizializza', 'Remote', 'Crea', 'GitHub', 'Salva', 'Commit', 'Push', 'Pull', 'ReportCommit', 'ReportPush')][string]$Azione,
     [switch]$Tutte, [string]$Cartella = '', [string]$Messaggio = '', [string]$Proprietario = '', [string]$UrlBase = '',
-    [switch]$SiPush, [string]$Radice = '', [string]$Luogo = 'CASA'
+    [switch]$SiPush, [string]$Radice = '', [string]$Luogo = 'CASA', [int]$Quanti = 15, [switch]$Chiedi
 )
 $ErrorActionPreference = 'Continue'
 if (-not $Radice) { $Radice = Split-Path -Parent $PSScriptRoot }
@@ -161,6 +168,81 @@ function Fai-Push {   # mai --force; chiede sempre SI (salvo -SiPush nelle prove
     }
 }
 
+function Proprietario-Radice {
+    # account GitHub preso dall'origin di RUST_PROJECT (https://github.com/<account>/RUST_PROJECT.git): niente indirizzi scritti a mano
+    $o = G $Radice @('remote', 'get-url', 'origin')
+    if ($o.Rc -eq 0 -and $o.Out[0] -match 'github\.com[/:]([^/]+)/') { return $Matches[1] }
+    return ''
+}
+function Pagina-GitHub($rep) {
+    # indirizzo web della repository, dall'origin (https o ssh)
+    $o = G $rep.Dir @('remote', 'get-url', 'origin')
+    if ($o.Rc -ne 0) { return '' }
+    if ($o.Out[0] -match 'github\.com[/:](.+?)(\.git)?/?$') { return 'https://github.com/' + $Matches[1] }
+    return ''
+}
+# ---------------------------------------------------------------- report dei commit e dei push (sola lettura, dati presi da git)
+function Scrivi-Gruppo($titolo, $righe) {
+    # un gruppo del report: titolo e poi le repository, una per riga
+    Log ''
+    Log $titolo
+    foreach ($r in $righe) { Log "      $r" }
+}
+function Fai-ReportCommit {
+    # tutti i commit delle repository scelte; stesso messaggio nello stesso giorno = un salvataggio (collettivo se tocca piu' repository)
+    $ev = @()
+    foreach ($rep in $selezione) {
+        if (-not (Ha-Git $rep)) { continue }
+        $l = G $rep.Dir @('log', '-n', '200', '--date=format:%Y-%m-%d %H:%M:%S', '--format=%ad|%h|%s')
+        if ($l.Rc -ne 0) { continue }   # repository senza commit
+        foreach ($r in $l.Out) { $p = $r -split '\|', 3; if ($p.Count -eq 3) { $ev += [pscustomobject]@{ Ora = $p[0]; Hash = $p[1]; Msg = ($p[2] -replace [char]0xFEFF, ''); Rep = $rep.Nome } } }
+    }
+    if ($ev.Count -eq 0) { Log 'nessun commit'; $script:Avv++; return }
+    $gruppi = @($ev | Group-Object { $_.Ora.Substring(0, 10) + '|' + $_.Msg } | Sort-Object { ($_.Group | Sort-Object Ora | Select-Object -First 1).Ora } -Descending)
+    Log "REPORT DEI COMMIT: $($gruppi.Count) salvataggi, i $([Math]::Min($Quanti, $gruppi.Count)) piu' recenti (COLLETTIVO = stesso messaggio su piu' repository)"
+    foreach ($g in ($gruppi | Select-Object -First $Quanti)) {
+        $el = @($g.Group | Sort-Object Ora)
+        $tipo = if ($el.Count -gt 1) { "COLLETTIVO  $($el.Count) repository" } else { "SINGOLO     $($el[0].Rep)" }
+        Scrivi-Gruppo ('{0}  {1}  "{2}"' -f $el[0].Ora.Substring(0, 16), $tipo, $el[0].Msg) @($el | ForEach-Object { '{0,-20} {1}' -f $_.Rep, $_.Hash })
+    }
+}
+function Fai-ReportPush {
+    # i push registrati da git nel reflog del ramo remoto ("update by push"), con quanti commit ha inviato ciascuno
+    $ev = @()
+    foreach ($rep in $selezione) {
+        if (-not (Ha-Git $rep)) { continue }
+        $up = G $rep.Dir @('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}')
+        if ($up.Rc -ne 0) { continue }   # mai inviata
+        $rf = G $rep.Dir @('reflog', 'show', '--date=format:%Y-%m-%d %H:%M:%S', '--format=%H|%gd|%gs', ('refs/remotes/' + $up.Out[0]))
+        $voci = @($rf.Out | Where-Object { $_ -match '^[0-9a-f]{40}\|' })
+        for ($i = 0; $i -lt $voci.Count; $i++) {
+            $p = $voci[$i] -split '\|', 3
+            if ($p[2] -notmatch 'push') { continue }
+            if ($p[1] -notmatch '@\{(.+)\}$') { continue }
+            $ora = [datetime]::ParseExact($Matches[1], 'yyyy-MM-dd HH:mm:ss', $null)
+            # commit inviati: dal push precedente (voce dopo nel reflog) a questo
+            $da = if ($i + 1 -lt $voci.Count) { ($voci[$i + 1] -split '\|')[0] + '..' + $p[0] } else { $p[0] }
+            $n = (G $rep.Dir @('rev-list', '--count', $da)).Out[0]
+            $m = ((G $rep.Dir @('log', '-1', '--format=%h %s', $p[0])).Out[0]) -replace [char]0xFEFF, ''
+            $ev += [pscustomobject]@{ Ora = $ora; Rep = $rep.Nome; N = $n; Ultimo = $m }
+        }
+    }
+    if ($ev.Count -eq 0) { Log 'nessun push registrato'; $script:Avv++; return }
+    # push vicini nel tempo (meno di 5 minuti l'uno dall'altro) = un solo push collettivo
+    $gruppi = New-Object System.Collections.Generic.List[object]; $cur = $null; $prec = $null
+    foreach ($e in ($ev | Sort-Object Ora)) {
+        if ($null -eq $prec -or ($e.Ora - $prec).TotalMinutes -gt 5) { $cur = New-Object System.Collections.Generic.List[object]; $gruppi.Add($cur) }
+        $cur.Add($e); $prec = $e.Ora
+    }
+    $gruppi.Reverse()
+    Log "REPORT DEI PUSH: $($gruppi.Count) invii a GitHub, i $([Math]::Min($Quanti, $gruppi.Count)) piu' recenti (COLLETTIVO = piu' repository insieme)"
+    foreach ($g in $gruppi.GetRange(0, [Math]::Min($Quanti, $gruppi.Count))) {
+        $el = $g.ToArray()   # PowerShell 5.1: @() su una List generica da' errore
+        $tipo = if ($el.Count -gt 1) { "COLLETTIVO  $($el.Count) repository" } else { "SINGOLO     $($el[0].Rep)" }
+        Scrivi-Gruppo ('{0}  {1}' -f $el[0].Ora.ToString('yyyy-MM-dd HH:mm'), $tipo) @($el | ForEach-Object { '{0,-20} {1,3} commit   ultimo: {2}' -f $_.Rep, $_.N, $_.Ultimo })
+    }
+}
+
 # ---------------------------------------------------------------- azioni
 switch ($Azione) {
     'Stato' {
@@ -186,6 +268,7 @@ switch ($Azione) {
         Log 'nessun commit fatto: il primo commit si lancia con Commit.'
     }
     'Remote' {
+        if (-not $Proprietario -and -not $UrlBase) { $Proprietario = Proprietario-Radice }
         if (-not $Proprietario -and -not $UrlBase) { Errore 'serve -Proprietario (account GitHub) oppure -UrlBase'; Chiudi }
         foreach ($rep in $selezione) {
             if (-not (Ha-Git $rep)) { Avviso "$($rep.Nome): nessuna repository: eseguire prima Inizializza"; continue }
@@ -202,10 +285,36 @@ switch ($Azione) {
     }
     'Salva' {
         # un solo passo dal navigatore: commit (se c'e' il messaggio), poi push con SI; senza SI resta il commit locale
+        if ($Chiedi -and -not $Messaggio.Trim()) {
+            # lanciato da un bat di cartella: il messaggio si chiede solo se c'e' qualcosa da salvare
+            $mod = 0; foreach ($rep in $selezione) { if (Ha-Git $rep) { $mod += @((G $rep.Dir @('status', '--porcelain')).Out | Where-Object { $_ }).Count } }
+            if ($mod -gt 0) { Log "modifiche da salvare: $mod"; $Messaggio = Read-Host 'Messaggio del commit (vuoto = nessun commit, solo push)' }
+        }
         if ($Messaggio.Trim()) { Fai-Commit } else { Log 'nessun messaggio: niente commit, solo push dei commit gia'' fatti' }
         Fai-Push
     }
+    'GitHub' {
+        # solo la cartella scelta, non i micro sotto
+        $rep = @($selezione | Where-Object { $_.Rel -eq $Cartella.TrimEnd('\') -or ($_.Radice -and $Cartella -in @('RADICE', '.')) }) | Select-Object -First 1
+        $url = if ($rep) { Pagina-GitHub $rep } else { '' }
+        if ($url) { Log "apro $url"; Start-Process $url } else { Avviso 'nessun origin su GitHub: eseguire Crea' }
+    }
+    'Crea' {
+        # dalla cartella a GitHub: git init e .gitignore, origin, poi la pagina di GitHub per creare (vuote) le repository mai inviate
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Azione Inizializza @(if ($Tutte) { '-Tutte' } else { '-Cartella', $Cartella }) -Radice $Radice | ForEach-Object { Log "    $_" }
+        $pr = if ($Proprietario) { $Proprietario } else { Proprietario-Radice }
+        if (-not $pr) { Errore 'account GitHub non trovato (origin di RUST_PROJECT): usare -Proprietario'; Chiudi }
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Azione Remote @(if ($Tutte) { '-Tutte' } else { '-Cartella', $Cartella }) -Proprietario $pr -Radice $Radice | ForEach-Object { Log "    $_" }
+        foreach ($rep in $selezione) {
+            if (-not (Ha-Git $rep)) { continue }
+            if ((G $rep.Dir @('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}')).Rc -eq 0) { Log "$($rep.Nome): gia' su GitHub"; continue }
+            Log "$($rep.Nome): da creare su GitHub, VUOTA (senza README, .gitignore e licenza): apro la pagina; poi SALVA (commit e push)"
+            Start-Process ('https://github.com/new?name=' + $rep.Nome + '&owner=' + $pr)
+        }
+    }
     'Commit' { Fai-Commit }
+    'ReportCommit' { Fai-ReportCommit }
+    'ReportPush' { Fai-ReportPush }
     'Push' { Fai-Push }
     'Pull' {
         foreach ($rep in $selezione) {

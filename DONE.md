@@ -3,6 +3,19 @@
 Voci nuove in cima. Le liste del vecchio progetto Access sono in `AA_ARCHIVIO_ACCESS\MSYS_ACCESS_2026-12-12\DONE_MSYS_ACCESS.md`.
 
 
+## RUST - bat git in ogni cartella, agganciati al navigatore (2026-12-13)
+- Richiesta dell'utente, sul modello dei bat di `MSys_DF02` (`git_COMMIT`, `git_PUSH`, `git_PULL`, `git_STATUS`, `git_OpenGitHub`, collettivo): bat per ogni cartella, adattati per codice e nome, e integrati nel navigatore. Fatti **generati e senza logica**, per non copiare il codice (principi 1, 2 e 4): ogni bat è di 5 righe e richiama `BAT\GIT_REPOSITORY.ps1` con la sua cartella.
+- Nuovo `BAT\GENERA_BAT_GIT.ps1`: in 22 cartelle (macro, micro, servizi 01, 03, 95, 99; i 4 micro di `05_COND` non esistono ancora) scrive 7 bat `GIT_<COD>_<N>_<ATTIVITA>.BAT` (154 bat): STATO, SALVA, PULL, REPORT_COMMIT, REPORT_PUSH, APRI_GITHUB, CREA_GITHUB. Riscrive solo se cambiano; un bat non più generato si segnala e non si cancella (regola 7). Richiamato anche da `NUOVO_MICRO.ps1`.
+- `GIT_REPOSITORY.ps1`: azioni `Crea` (Inizializza + origin + pagina `github.com/new` con il nome già scritto per le repository mai inviate) e `GitHub` (apre la pagina dall'origin); `-Chiedi` (Salva chiede il messaggio solo se ci sono modifiche); per Remote, se manca l'account, si prende dall'origin di `RUST_PROJECT`.
+- Navigatore: dentro una cartella voce **`G` GIT di questa cartella** (elenco dei bat con la loro descrizione, si lancia quello scelto; con `NAVIGATORE_RUST` il bat non fa la sua pausa); menu `H` voce **`B`** rigenera i bat. Regole in `PROCESSO.md` (sezione Git) e in `NAVIGATORE.md` (regola 2, eccezione della voce `G`).
+- Prove: albero di prova con remote locali: SALVA di `04_AUTO` da cmd ha chiesto il messaggio, fatto 2 commit (con il micro `04_ASSI`) e 2 push dopo SI; STATO, REPORT_COMMIT, CREA (repository già inviate: nessuna pagina aperta), APRI (origin non GitHub: avviso). Voce `G` provata su `04_TARI` (elenco e STATO). `CONTROLLA_LIVELLI`: solo gli avvisi e l'errore già noti (`20_UTIL`, micro di `05_COND`); master plan ESITO OK. Prova a video da fare. Senza commit.
+
+
+## RUST - navigatore: menu H, REPORT COMMIT e REPORT PUSH collettivi (2026-12-13)
+- Richiesta dell'utente: nel navigatore mancavano il report dei commit collettivi e quello dei push collettivi. Nuove voci del menu `H`: **4 REPORT COMMIT** e **5 REPORT PUSH** (le voci GitHub passano a 6-8, HASH a 9 e A).
+- `BAT\GIT_REPOSITORY.ps1`, azioni `ReportCommit` e `ReportPush` (opzione `-Quanti`, 15 gruppi): dati presi da git, valgono anche per i salvataggi passati. Commit raggruppati per messaggio e giorno, con ogni repository e il suo codice; push dal registro del ramo remoto (`update by push`), raggruppati se a meno di 5 minuti, con i commit inviati e l'ultimo commit per repository. COLLETTIVO = più repository, SINGOLO = una. Il report resta anche in `LOG\GIT`.
+- Provati sulle repository vere: commit "PRIMO GIT 2026 12 13" = COLLETTIVO 22 repository; push del 13/12 18:28 = COLLETTIVO 10 repository, quello del 12/12 17:55 = 8. Navigatore provato con tasti simulati (`H`), regole in `PROCESSO.md`, master plan e `NAVIGATORE_VOCI.md` rigenerati (ESITO OK). Senza commit.
+
 ## RUST - navigatore: menu H, voce unica SALVA SU GIT per progetto o T = tutti (2026-12-13)
 - Difetto segnalato dall'utente: il menu del commit collettivo e individuale non era chiaro né utile. Cause: l'elenco mostrava solo percorsi in ordine alfabetico, senza stato; scegliendo un macro si salvava solo la sua repository e non i micro; commit e push erano due giri separati.
 - Decisioni dell'utente: **progetto = macro con tutti i micro sotto**; **commit e push in un solo passo**, con il push solo se si scrive `SI` (senza `SI` restano i commit locali).

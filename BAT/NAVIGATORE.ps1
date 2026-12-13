@@ -331,6 +331,21 @@ function Az-GitRep($azione) {
     if ($azione -in @('Inizializza', 'Remote') -and -not (Chiedi-SI "$azione su $sc.")) { return 1 }
     return (Esegui-Script 'GIT_REPOSITORY.ps1' $arg)
 }
+function Az-BatGit($path) {
+    # i bat git della cartella (GIT_<COD>_*.BAT, generati da BAT\GENERA_BAT_GIT.ps1): si sceglie con le frecce e si lancia quello
+    $bat = @(Get-ChildItem -LiteralPath $path -File -Filter 'GIT_*.BAT' | Sort-Object Name)
+    if ($bat.Count -eq 0) { Write-Host 'Nessun bat GIT_*.BAT in questa cartella: generarli con il menu H, voce B.' -ForegroundColor Yellow; return 1 }
+    # descrizione: seconda riga del bat, dopo i due punti
+    $opz = @($bat | ForEach-Object { $d = ''; $r = @(Get-Content -LiteralPath $_.FullName -TotalCount 2); if ($r.Count -ge 2 -and $r[1] -match ':\s*(.+)$') { $d = $Matches[1] }; '{0,-32} {1}' -f $_.Name, $d })
+    $i = Scegli-Lista "GIT DI QUESTA CARTELLA ($(Rel $path)): scegli il bat" $opz
+    if ($i -lt 0) { return 1 }
+    # NAVIGATORE_RUST: il bat non fa la sua pausa, c'e' gia' quella del navigatore
+    $env:NAVIGATORE_RUST = '1'
+    & cmd /c ('"' + $bat[$i].FullName + '"') | Out-Host
+    $rc = $LASTEXITCODE
+    Remove-Item Env:\NAVIGATORE_RUST -ErrorAction SilentlyContinue
+    return $rc
+}
 function Az-Hash($azione) {
     # impronta del progetto (95_HASH\HASH_RUST.ps1): Genera = a casa (originale); Verifica = su un PC ospite, confronta con HASH_RUST_CASA.txt
     $luogo = 'CASA'
@@ -508,13 +523,17 @@ function Voci-Macro($chiave) {
             $v.Add((Voce '1' 'SALVA SU GIT: scegli il progetto (elenco con lo stato), messaggio, commit; poi push solo se scrivi SI' { Az-GitRep 'Salva' }))
             $v.Add((Voce '2' 'PULL: di un progetto o T = tutti; solo --ff-only e solo senza commit da inviare' { Az-GitRep 'Pull' }))
             $v.Add((Voce '3' 'STATO in dettaglio: i file modificati di ogni repository (sola lettura)' { Az-GitTutte }))
+            $v.Add((Sep 'REPORT: cosa e'' stato salvato (dal piu recente; COLLETTIVO = piu repository insieme)'))
+            $v.Add((Voce '4' 'REPORT COMMIT: i salvataggi, collettivi e singoli, con le repository e i codici dei commit' { Esegui-Script 'GIT_REPOSITORY.ps1' @('-Azione', 'ReportCommit', '-Tutte') }))
+            $v.Add((Voce '5' 'REPORT PUSH: gli invii a GitHub, collettivi e singoli, con quanti commit per repository' { Esegui-Script 'GIT_REPOSITORY.ps1' @('-Azione', 'ReportPush', '-Tutte') }))
             $v.Add((Sep 'REPOSITORY SU GITHUB (si imposta una volta)'))
-            $v.Add((Voce '4' 'Piano delle repository separate RUST_<NN>_<COD> (macro e micro) e controllo dei prerequisiti: sola lettura' { Esegui-Script 'GITHUB_PIANO.ps1' @() }))
-            $v.Add((Voce '5' 'Inizializza le repository: git init per cartella e blocco .gitignore dal catalogo (una o T = tutte; nessun commit)' { Az-GitRep 'Inizializza' }))
-            $v.Add((Voce '6' 'Collega origin su GitHub (una o T = tutte): dopo aver creato la repository sul sito; chiede l''account' { Az-GitRep 'Remote' }))
+            $v.Add((Voce '6' 'Piano delle repository separate RUST_<NN>_<COD> (macro e micro) e controllo dei prerequisiti: sola lettura' { Esegui-Script 'GITHUB_PIANO.ps1' @() }))
+            $v.Add((Voce '7' 'Inizializza le repository: git init per cartella e blocco .gitignore dal catalogo (una o T = tutte; nessun commit)' { Az-GitRep 'Inizializza' }))
+            $v.Add((Voce '8' 'Collega origin su GitHub (una o T = tutte): dopo aver creato la repository sul sito; chiede l''account' { Az-GitRep 'Remote' }))
+            $v.Add((Voce 'B' 'BAT GIT DELLE CARTELLE: rigenera in ogni cartella i GIT_<COD>_*.BAT (si usano da Esplora risorse o, dentro la cartella, con la voce G)' { Esegui-Script 'GENERA_BAT_GIT.ps1' @() }))
             $v.Add((Sep 'HASH'))
-            $v.Add((Voce '7' 'HASH: crea il file hash dell''originale (CASA); si crea anche a ogni commit collettivo e a ogni salvataggio collettivo' { Az-Hash 'Genera' }))
-            $v.Add((Voce '8' 'HASH: verifica questa copia contro l''originale (dopo il pull su un altro PC: ufficio, San Giorno)' { Az-Hash 'Verifica' }))
+            $v.Add((Voce '9' 'HASH: crea il file hash dell''originale (CASA); si crea anche a ogni commit collettivo e a ogni salvataggio collettivo' { Az-Hash 'Genera' }))
+            $v.Add((Voce 'A' 'HASH: verifica questa copia contro l''originale (dopo il pull su un altro PC: ufficio, San Giorno)' { Az-Hash 'Verifica' }))
         }
         'T' {
             $v.Add((Sep 'SUBLIME TEXT: README_APPUNTI_PERSONALI.md'))
@@ -549,6 +568,7 @@ function Voci-Nodo($path) {
         $mpid = $rel -replace '\\', '/'
         if ($rel -notmatch '^\d\d_') { $mpid = '' }
         $v.Add((Voce 'M' 'Apri la pagina di questa cartella nel master plan' { Az-MasterPlan $mpid $false }))
+        if (Get-ChildItem -LiteralPath $path -File -Filter 'GIT_*.BAT' -ErrorAction SilentlyContinue) { $v.Add((Voce 'G' 'GIT di questa cartella: i bat GIT_*.BAT (stato, salva, pull, report, apri o crea su GitHub)' { Az-BatGit $path })) }
         $v.Add((Voce 'E' 'Apri in Esplora risorse' { Start-Process explorer.exe $path; 0 }))
         $v.Add((Voce 'K' 'Mostra CLAUDE.md' { Az-Mostra (Join-Path $path 'CLAUDE.md') 40 }))
         $v.Add((Voce 'D' 'Mostra TODO.md' { Az-Mostra (Join-Path $path 'TODO.md') 40 }))

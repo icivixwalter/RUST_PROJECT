@@ -55,11 +55,14 @@ La colonna **Voce** dice dove si trova: `R 1` = menu `R`, voce 1; `rapida M` = a
 | `H 1` | SALVA SU GIT: scegli il progetto (elenco con lo stato), messaggio, commit; poi push solo se scrivi SI | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
 | `H 2` | PULL: di un progetto o T = tutti; solo --ff-only e solo senza commit da inviare | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
 | `H 3` | STATO in dettaglio: i file modificati di ogni repository (sola lettura) | sempre | - | git | - | - |
-| `H 4` | Piano delle repository separate RUST_<NN>_<COD> (macro e micro) e controllo dei prerequisiti: sola lettura | sempre | `BAT\GITHUB_PIANO.ps1` | - | - | - |
-| `H 5` | Inizializza le repository: git init per cartella e blocco .gitignore dal catalogo (una o T = tutte; nessun commit) | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
-| `H 6` | Collega origin su GitHub (una o T = tutte): dopo aver creato la repository sul sito; chiede l'account | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
-| `H 7` | HASH: crea il file hash dell'originale (CASA); si crea anche a ogni commit collettivo e a ogni salvataggio collettivo | sempre | `95_HASH\HASH_RUST.ps1` | - | - | - |
-| `H 8` | HASH: verifica questa copia contro l'originale (dopo il pull su un altro PC: ufficio, San Giorno) | sempre | `95_HASH\HASH_RUST.ps1` | - | - | - |
+| `H 4` | REPORT COMMIT: i salvataggi, collettivi e singoli, con le repository e i codici dei commit | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
+| `H 5` | REPORT PUSH: gli invii a GitHub, collettivi e singoli, con quanti commit per repository | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
+| `H 6` | Piano delle repository separate RUST_<NN>_<COD> (macro e micro) e controllo dei prerequisiti: sola lettura | sempre | `BAT\GITHUB_PIANO.ps1` | - | - | - |
+| `H 7` | Inizializza le repository: git init per cartella e blocco .gitignore dal catalogo (una o T = tutte; nessun commit) | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
+| `H 8` | Collega origin su GitHub (una o T = tutte): dopo aver creato la repository sul sito; chiede l'account | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
+| `H B` | BAT GIT DELLE CARTELLE: rigenera in ogni cartella i GIT_<COD>_*.BAT (si usano da Esplora risorse o, dentro la cartella, con la voce G) | sempre | `BAT\GENERA_BAT_GIT.ps1` | - | - | - |
+| `H 9` | HASH: crea il file hash dell'originale (CASA); si crea anche a ogni commit collettivo e a ogni salvataggio collettivo | sempre | `95_HASH\HASH_RUST.ps1` | - | - | - |
+| `H A` | HASH: verifica questa copia contro l'originale (dopo il pull su un altro PC: ufficio, San Giorno) | sempre | `95_HASH\HASH_RUST.ps1` | - | - | - |
 | `T 1` | RIORDINA le idee: rinumera argomenti (##) e idee (###), sposta le idee fuori argomento in DA SMISTARE; il resto del file non cambia | sempre | `BAT\RIORDINA_APPUNTI.ps1` | - | sì | - |
 | `T 2` | PROVA del riordino: mostra cosa cambierebbe, senza scrivere il file (risultato nel log LOG\APPUNTI) | sempre | `BAT\RIORDINA_APPUNTI.ps1` | - | sì | `LOG\APPUNTI` |
 | `T 3` | Apri README_APPUNTI_PERSONALI.md in Sublime Text | sempre | - | - | - | - |
@@ -72,6 +75,7 @@ La colonna **Voce** dice dove si trova: `R 1` = menu `R`, voce 1; `rapida M` = a
 | `L > cartella C` | Apri Claude qui (scheda con il profilo del livello) | sempre | `BAT\AVVIA_CLAUDE_RUST_PROJECT.bat` | - | - | - |
 | `L > cartella S` | Salva questa cartella | solo nelle cartelle di livello (NN_...) | `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` | - | sì | - |
 | `L > cartella M` | Apri la pagina di questa cartella nel master plan | sempre | `01_MASTER_PLAN\genera_master_plan.py` | python, browser | - | - |
+| `L > cartella G` | GIT di questa cartella: i bat GIT_*.BAT (stato, salva, pull, report, apri o crea su GitHub) | Get-ChildItem -LiteralPath $path -File -Filter 'GIT_*.BAT' -ErrorAction SilentlyContinue | - | - | - | - |
 | `L > cartella E` | Apri in Esplora risorse | sempre | - | Esplora risorse | - | - |
 | `L > cartella K` | Mostra CLAUDE.md | sempre | - | - | - | - |
 | `L > cartella D` | Mostra TODO.md | sempre | - | - | - | - |

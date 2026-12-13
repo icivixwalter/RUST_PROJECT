@@ -7,7 +7,7 @@ Aggiornato: 2026-12-12 — **F1-F6 concluse; repository separate su GitHub in co
 ## ATTIVE
 - Nessuna in corso. Prossimo passo: F7.
 - **MASTER RUST GENERALE (`99_MASTER\master`): primo scheletro da controllare insieme**; difetti e miglioramenti in `99_MASTER\TODO.md` (12 punti).
-- **Da provare a video: menu `H` voce 1 SALVA SU GIT** (elenco ad albero con lo stato, progetto = macro con i micro, push solo con SI).
+- **Da provare a video: menu `H` voce 1 SALVA SU GIT** (elenco ad albero con lo stato, progetto = macro con i micro, push solo con SI) e voci 4-5 REPORT COMMIT e REPORT PUSH. Bat git delle cartelle: da Esplora risorse e dal navigatore (dentro una cartella, voce `G`).
 - **Da provare: finestra ATTIVITA CLAUDE** (menu `G`, voce 6): che si apra da sola alla prossima sessione e che lo stato RAGIONO e l'orologio siano chiari.
 - **Interfaccia (D6):** studiata la libreria `egui_custom` (`C:\CASA\RUST_GIACOMO\egui_custom`), scheda in `96_LIB\EGUI_CUSTOM.md` e nel master plan (SERVIZI > EGUI_CUSTOM). Da decidere se adottarla per F7 (micro pilota) e se creare `lib_egui`.
 
@@ -21,7 +21,7 @@ D2 motore dati (SQLite con trait, raccomandato, o Access/ODBC), D5 consegna eseg
 ## NOTE
 - **PUSH DELLA RADICE `RUST_PROJECT`:** i file personali sono stati tolti (fatto); resta il push con `SI` (e verificare dal sito che non ci siano altri file da non rendere pubblici).
 - **Da provare nel browser e nel navigatore** (fatto il 2026-12-12, provato solo con tasti simulati e `node --check`): master plan con casella combinata piu' grande, doppio clic apri/chiudi tutto, pulsanti - e +; navigatore menu `T` (riordino appunti, apertura in Sublime); avvio di Claude dalla cartella madre.
-- **Repository ancora da creare su GitHub** (a poche per volta: GitHub ha risposto "troppe repository troppo in fretta"): `RUST_95_HASH` (origin gia' impostato), `RUST_08_LOTT`, `RUST_50_SQLI`, `RUST_96_LIB`, i micro (`RUST_04_AUTO`, `04_ASSI`, `04_BOLL`, `04_LIBR`, `04_IMUU`, `04_SPES`, `04_TARI`, `06_MANU`, `06_PATR`; i 4 di `05_COND` non esistono ancora), `RUST_20_UTIL` quando sara' definita. Poi `Remote` (menu `H`, voce 6) e SALVA SU GIT (voce 1). Sul sito: ramo predefinito `main` (se GitHub mostra un altro nome) e Topic `rust-project`.
+- **Repository ancora da creare su GitHub** (a poche per volta: GitHub ha risposto "troppe repository troppo in fretta"): `RUST_95_HASH` (origin gia' impostato), `RUST_08_LOTT`, `RUST_50_SQLI`, `RUST_96_LIB`, i micro (`RUST_04_AUTO`, `04_ASSI`, `04_BOLL`, `04_LIBR`, `04_IMUU`, `04_SPES`, `04_TARI`, `06_MANU`, `06_PATR`; i 4 di `05_COND` non esistono ancora), `RUST_20_UTIL` quando sara' definita. Poi `Remote` (menu `H`, voce 8) e SALVA SU GIT (voce 1). Sul sito: ramo predefinito `main` (se GitHub mostra un altro nome) e Topic `rust-project`.
 - **Voce `Z` (ricostruzione con `RUST_PROJECT_NUOVA`/`_OLD`)**: piano in `PROCESSO.md`, da costruire. **`RUST_ACCESS`** (i `.mdb` su GitHub): da progettare. **`20_UTIL`**: da definire (codice e riga nel catalogo).
 - **Da provare in console vera:** navigatore a due colonne, scelte con le frecce, intestazione; apertura nel browser delle pagine del master plan (incluse GIT E REPOSITORY e il master plan di un livello).
 - **Test Ctrl+V** in Windows Terminal (testo e immagine) ancora da riferire; poi decidere se ripristinare il backup di `settings.json`.

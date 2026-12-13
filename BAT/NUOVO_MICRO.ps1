@@ -111,6 +111,8 @@ if ($nuova) {
 if ($Esegui) {
     Log 'rigenero i raccordi'
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'GENERA_RACCORDI.ps1') | Out-Null
+    # bat git della nuova cartella (GIT_<COD>_*.BAT)
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'GENERA_BAT_GIT.ps1') | Out-Null
     if ($LASTEXITCODE -ge 2) { $script:Err++; Log 'ERRORE: GENERA_RACCORDI ha dato errore (vedi il suo log)' } else { Log "raccordi rigenerati (codice $LASTEXITCODE)" }
     Log "cargo check -p $($r.Crate)"
     Push-Location $Radice
