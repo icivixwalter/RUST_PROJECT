@@ -2,6 +2,108 @@
 
 Voci nuove in cima. Le liste del vecchio progetto Access sono in `AA_ARCHIVIO_ACCESS\MSYS_ACCESS_2026-12-12\DONE_MSYS_ACCESS.md`.
 
+
+## RUST - navigatore: menu H, voce unica SALVA SU GIT per progetto o T = tutti (2026-12-13)
+- Difetto segnalato dall'utente: il menu del commit collettivo e individuale non era chiaro né utile. Cause: l'elenco mostrava solo percorsi in ordine alfabetico, senza stato; scegliendo un macro si salvava solo la sua repository e non i micro; commit e push erano due giri separati.
+- Decisioni dell'utente: **progetto = macro con tutti i micro sotto**; **commit e push in un solo passo**, con il push solo se si scrive `SI` (senza `SI` restano i commit locali).
+- `BAT\NAVIGATORE.ps1`: elenco ad albero (micro rientrati sotto il macro) con lo stato di ogni repository (modifiche, commit da inviare, non collegata a GitHub, a posto) e la riga `[T] TUTTI` con i totali; se non c'è niente da salvare lo dice e non chiede il messaggio; senza modifiche ma con commit da inviare fa solo il push. Menu `H`: 1 SALVA SU GIT, 2 PULL, 3 STATO in dettaglio, 4-6 repository su GitHub, 7-8 HASH (prima erano 1 COMMIT, 2 PUSH, ... 9).
+- `BAT\GIT_REPOSITORY.ps1`: nuova azione `Salva` (commit, poi push con `SI`); `-Cartella` comprende le repository sotto la cartella (anche per Pull, Inizializza e Remote); commit e push diventano le funzioni `Fai-Commit` e `Fai-Push`.
+- Prove: elenco e scelta (T, `04_AUTO` = 4 repository, `03_CODICI` a posto = "niente da salvare") con le funzioni estratte dal navigatore; script su un albero di prova con remote locali: Inizializza e Remote su `04_CASA` hanno preso i 3 micro, Salva con risposta "no" = 4 commit e nessun push, Salva senza messaggio con SI = 4 push OK, `06_LLPP` non toccato. Regole in `PROCESSO.md` (sezione Git), `NAVIGATORE_VOCI.md` e master plan rigenerati (ESITO OK). Prova a video da fare. Senza commit.
+
+## RUST - cartelle di servizio con il proprio .gitignore (2026-12-13)
+- Richiesta dell'utente: `98_TARGET`, `LOG`, `SALVATAGGI` e `ACCESS` hanno ciascuna un `.gitignore` proprio (va su GitHub: `*`, `!.gitignore`, `!LEGGIMI.md`) e un `LEGGIMI.md`; tolte le loro righe dal `.gitignore` della radice. Controllato con git: entrano solo questi due file per cartella. Regola in `PROCESSO.md` (sezione Git).
+
+## RUST - 99_MASTER in una repository sua: RUST_99_MASTER (2026-12-13)
+- Decisione dell'utente: il master di consegna separato da RUST_PROJECT. Aggiunto alle repository di servizio in `BAT\GIT_REPOSITORY.ps1` e nel navigatore (prima di 95_HASH, che resta ultima); `git init` con il suo `.gitignore`, radice aggiornata (`/99_MASTER/` ignorata), origin collegato a `RUST_99_MASTER`. Nessun commit: si fa con menu `H`, voce 1.
+
+## RUST - cartelle locali vuote su git: SALVATAGGI, ACCESS, LOG, 98_TARGET (2026-12-13)
+- Richiesta dell'utente: in ufficio, dopo il download, le cartelle devono esistere. Restano nella repository della radice vuote, con un `LEGGIMI.md` ciascuna (`.gitignore`: `/<cartella>/*` + `!/<cartella>/LEGGIMI.md`); il contenuto resta locale. Regola in `PROCESSO.md` (sezione Git), tabelle di `CLAUDE.md` aggiornate. `BAT` era gia' su git nella radice. Le repository separate create su GitHub (`RUST_BAT`, `RUST_97_REGOLE`, `RUST_SALVATAGGI`, `RUST_ACCESS`, `RUST_LOG`, `RUST_98_TARGET`) non servono.
+
+## RUST - navigatore: menu H = GIT (2026-12-13)
+- Richiesta dell'utente: un menu GIT con commit e push per progetto oppure T = tutti. Il menu `H` (prima GITHUB) diventa **GIT**: voce 1 COMMIT, 2 PUSH, 3 PULL, 4 STATO; poi "repository su GitHub" (5 piano, 6 inizializza, 7 collega origin) e HASH (8, 9). Il menu `G` diventa CLAUDE E AMBIENTE (voce 3 = stato della sola radice). Aggiornati i rimandi in `PROCESSO.md` e `TODO.md`.
+
+## RUST - principio git: commit e push per singolo progetto, oppure T = tutti (2026-12-13)
+- Decisione dell'utente scritta in `97_REGOLE\PROCESSO.md` (sezione Git): ogni progetto si salva da solo (commit, poi push); **T = tutti** fa lo stesso su tutte le repository. Commit (menu `H`, voce 5) e push (voce 6) restano due passi separati.
+- Navigatore: negli elenchi di commit e push la prima riga e' `[T] TUTTI: ... COLLETTIVO`; si sceglie con le frecce e Invio oppure premendo `T`. Provato con tasti simulati (T, frecce, annulla).
+
+## RUST - master plan: SERVIZI > DOCUMENTAZIONE CODICE RUST (2026-12-13)
+- Richiesta dell'utente: una voce di menu separata in SERVIZI con la spiegazione del codice (nome scelto dall'utente: **DOCUMENTAZIONE CODICE RUST**). Pagina generata da `genera_master_plan.py` leggendo i commenti `//!` e `///` di tutti i `.rs` dei crate (esclusi i test): indice dei file con la loro descrizione, poi per ogni file la spiegazione del modulo e la tabella elemento / tipo / spiegazione (contenitore indicato, per esempio `StatoAlbero › apri_tutto`; firme su piu' righe riunite). 29 file, 229 elementi; ogni file si trova anche dalla ricerca (con i nomi delle sue funzioni); parole chiave `codice`, `documentazione`, `libreria`, `help`, `funzioni`, `spiegazione`. ESITO OK, 0 avvisi.
+
+## RUST - regola dei commenti /// e controllo di clippy (2026-12-13)
+- Richiesta dell'utente: commenti chiari con `///` per costruire la spiegazione del codice; regola scritta in `CLAUDE.md` (regola d'oro 11) e in dettaglio in `97_REGOLE\RUST.md`, nuova sezione "Commenti: la spiegazione del codice" (`//!` modulo, `///` ogni elemento anche privato, `//` dentro le funzioni).
+- Attivato `missing_docs_in_private_items` nel `Cargo.toml` della radice: un elemento senza `///` fa fallire il collaudo. Scritti i commenti mancanti (circa 40) in `base_catalogo`, `base_config`, `base_log` e nel master (`app.rs`, `albero.rs`, `albero_ui.rs`, `pagina.rs`). Collaudo verde.
+
+## RUST - MASTER: il menu a sinistra non si allarga piu' da solo; frecce, larghezza adattata, bordo in modifica (2026-12-13)
+- Difetto visto dall'utente in release: la casella combinata e il menu si allargavano da soli fino a meta' schermo e oltre. Causa: `search_field` di `egui_custom` toglie dalla larghezza i margini ma non il bordo (1,5 px per lato) e gli arrotondamenti, quindi superava il pannello di 2-3 px e il pannello ridimensionabile, che segue il contenuto, cresceva a ogni ridisegno; in piu' le righe lunghe dei risultati non andavano a capo. Corretto nel master (la libreria e' in sola lettura): spazio `BORDO_CASELLA` di 6 px (minimo misurato 5), righe dei risultati che vanno a capo, larghezza massima del pannello 900 px.
+- Nuovo test `il_pannello_non_si_allarga_da_solo`: disegna il pannello 60 volte senza finestra, con e senza risultati, a zoom 100%, 125% e 150%. Prima della correzione falliva (346 -> 460 px), ora la larghezza resta ferma.
+- Richieste dell'utente aggiunte: freccia **rossa** accanto alla casella che chiude il menu, freccia **gialla** in alto a sinistra della pagina che lo riapre; larghezza iniziale uguale alla voce piu' larga dell'albero (100%); il menu si allarga o si restringe solo a mano, trascinando il bordo: il bordo diventa **arancione** quando il cursore ci passa sopra o lo trascina, e accanto al cursore compare "Larghezza menu: N% (px)". Collaudo verde (12 test del master); prova a video da fare (navigatore, menu `R`). Senza commit.
+
+## RUST - navigatore: menu principale R = RUST (2026-12-13)
+- Richiesta dell'utente: un menu principale RUST con le due voci di compilazione. Scelta dell'utente: nel navigatore (il master plan non puo' avviare programmi). Nuovo menu **`R` RUST**: voce 1 MASTER DEBUG, voce 2 MASTER RELEASE, tolte dal menu `C`, che diventa **COLLAUDO E CONTROLLI** (1 collaudo, 2 controllo livelli). Provato con tasti simulati (`-Tasti "R,Esc,C,Esc,Q"`): voci giuste, uscita con codice 0.
+- Nuova regola 6 in `97_REGOLE\NAVIGATORE.md` (decisione dell'utente): il master plan contiene solo le istruzioni dei menu del navigatore e del master plan, non avvia nulla; ogni avvio parte dal navigatore.
+- Istruzioni aggiornate (`97_REGOLE\NAVIGATORE.md`, `99_MASTER\CLAUDE.md`, `99_MASTER\TODO.md`, nota del generatore); master plan e `NAVIGATORE_VOCI.md` rigenerati, ESITO OK. Senza commit.
+
+## RUST - navigatore: MASTER DEBUG e MASTER RELEASE separati (2026-12-13)
+- Richiesta dell'utente: due voci separate, debug per controllare gli errori e release per la versione definitiva; la release, se non e' aggiornata, compila le ultime modifiche. Menu `C`: voce 2 **MASTER DEBUG**, voce 3 **MASTER RELEASE**; tolta la voce 5 (avvio automatico del piu' recente) e la funzione `Az-AvviaMaster` (principio 1).
+- `Az-Compila`: compila solo se serve (cargo e' incrementale) e dice "nessuna modifica dall'ultima compilazione" o quanti crate ha compilato; se la compilazione fallisce il master non si avvia; niente piu' conferma per la release (finisce in pochi secondi se non ci sono modifiche).
+- Provate le due voci: release ha compilato 17 crate rimasti indietro e avviato "MASTER RUST GENERALE - release"; debug "nessuna modifica" e avviato "- debug". Istruzioni aggiornate in `97_REGOLE\NAVIGATORE.md` (sezione Avvio del master, visibile nel master plan) e in `99_MASTER\CLAUDE.md`; master plan e `NAVIGATORE_VOCI.md` rigenerati, ESITO OK. Senza commit.
+
+## RUST - spiegazione dell'avvio del master nelle regole del navigatore (2026-12-13)
+- `97_REGOLE\NAVIGATORE.md`, sezione "Avvio del master e dei micro": tabella delle voci `C` 1, 2, 3, 5 (cosa fanno e quando usarle), tabella debug/release (file, com'e'), come la voce 5 sceglie l'eseguibile e l'avvertenza "dopo una modifica si ricompila". Prima c'era solo una riga.
+- Pagina SERVIZI > NAVIGATORE del master plan: link alle regole e alla sezione sull'avvio; corretta l'indicazione vecchia in testa (`BAT\NAVIGATORE.bat`, "menu M voce 1" -> `NAVIGATORE_RUST.bat`, azione rapida `M` o menu `P` 1). Master plan rigenerato, ESITO OK. Senza commit.
+
+## RUST - master plan: l'albero mostra sempre dove si e' (2026-12-13)
+- Difetto segnalato dall'utente: all'apertura il master plan mostra la pagina iniziale (principi), ma nell'albero non c'era nessuna voce evidenziata e non si capiva quale menu fosse impostato. In `master_plan_modello.html`: nuova prima voce **HOME** (pagina iniziale: principi e indice dei menu), evidenziata quando e' aperta; un menu chiuso che contiene la pagina aperta e' evidenziato anche lui (all'apertura i menu restano chiusi, come deciso il 2026-12-12).
+- Provato in Edge senza finestra: nessun indirizzo -> HOME; `#_s_regole` -> SERVIZI; `#04_CASA/04_AUTO/04_BOLL` -> 04_CASA; `#97_REGOLE@RUST~errori-e-log` -> 97_REGOLE. Sintassi JavaScript controllata, ESITO OK. Senza commit.
+
+## RUST - master plan: REGOLE IN BREVE, raccordo navigabile di tutte le regole (2026-12-13)
+- Richiesta dell'utente: una tabella di raccordo con le attivita', gli argomenti in blu che portano al dettaglio e a destra una spiegazione sintetica. Nuova pagina **SERVIZI > REGOLE IN BREVE**, generata da `CLAUDE.md` e da `97_REGOLE\*.md` (nessun testo copiato): per ogni file l'attivita' a cui serve (dalla tabella "Dove si trova la regola"), poi una riga per ogni sezione `##`, con il titolo come link alla sezione e la prima frase come sintesi.
+- Link diretti a una sezione: `#<menu>@<scheda>~<sezione>` (per esempio `#97_REGOLE@RUST~errori-e-log`). Il generatore da' a ogni titolo dei `.md` un `id` (`slug`), il modello `master_plan_modello.html` scorre fino al titolo e lo evidenzia per un momento. Ogni argomento (59) entra anche nella casella di ricerca; parole chiave `programmazione`, `riassunto`, `panoramica`, `regole`.
+- In testa alla pagina, su richiesta dell'utente, la **Panoramica del progetto**: tutti i livelli e i micro (stessa funzione `tabella_menu` della pagina CLAUDE: descrizione, crate, stato, schede, link blu) e le cartelle libere lette dalla tabella "Cartelle libere" di `CLAUDE.md`. Parole chiave `panoramica`, `cartelle`, `struttura` portano direttamente li'.
+- Controlli: 59 link su 59 portano a un titolo esistente; sintassi JavaScript controllata con `node --check`; provato in Edge senza finestra (scheda RUST aperta, titolo "Errori e log" raggiunto ed evidenziato). ESITO OK, 0 avvisi. Prova a video da fare. Senza commit.
+
+## RUST - master plan: principi nella HOME e servizio CLIPPY (2026-12-13)
+- HOME del master plan generale: riquadro in cima con la sezione **Principi** letta da `CLAUDE.md` (il testo resta solo li'). Nel punto 5 di `CLAUDE.md` il grassetto e' passato da `**TODO.md e DONE.md**` a `**TODO e DONE**`, perche' il generatore non rende il grassetto attorno al codice.
+- Nuova sezione "Clippy: a cosa serve" in `97_REGOLE\RUST.md` (errori probabili, codice complicato, lentezze, regole del progetto; tabella compilatore/fmt/clippy/test) e nuova voce **SERVIZI > CLIPPY** che la mostra. Parole chiave `clippy` e `collaudo` in `parole_chiave.csv`.
+- `genera_master_plan.py`: nuove funzioni `sezione_md` (legge una sezione `## ` di un `.md`) e `servizio_da_sezione`, usate per i principi e per CLIPPY. Master plan rigenerato: ESITO OK, 0 avvisi. Senza commit.
+
+## RUST - MASTER: profilo debug o release nel titolo (2026-12-13)
+- `99_MASTER\master`: costante `PROFILO` (da `cfg!(debug_assertions)`); titolo della finestra di Windows "MASTER RUST GENERALE - debug" o "- release"; nella barra in alto, accanto al titolo, la parola `debug` (colore di avviso) o `release` (colore di successo). Collaudo verde (fmt, clippy, 11 test del master); provati i due eseguibili: il titolo letto dalla finestra e' quello giusto. Senza commit.
+
+## RUST - principi del progetto in cima a CLAUDE.md (2026-12-13)
+- Dichiarati dall'utente e scritti nella nuova sezione **Principi** di `CLAUDE.md`: semplificare strutture e procedure, codice di sviluppo condiviso, navigatore al centro del controllo e dell'avvio, regole e disposizioni in un solo posto, `TODO.md`/`DONE.md` come unica traccia. Ogni proposta si misura su questi punti. Senza commit.
+
+## RUST - navigatore come punto di partenza: regole scritte e voci generate (2026-12-13)
+- Richiesta dell'utente: il navigatore e' il punto centrale di ogni attivita' (sviluppata o in sviluppo), ogni attivita' in un solo posto, regole scritte cosi' Claude non deve leggere il codice `.ps1`; da fare in TODO, fatto in DONE come cronistoria.
+- Nuovo `97_REGOLE\NAVIGATORE.md` (regole: ogni attivita' ha una voce, un solo posto per attivita', cosa c'e' si legge nel file generato, sviluppo e uso separati, avvio del master e dei micro); la sezione Navigatore di `PROCESSO.md` e' diventata un rimando (regola 6). Riga nuova nella tabella "Dove si trova la regola" di `CLAUDE.md`. Il rimando di `DIPENDENZE.md` a `NAVIGATORE.md`, che prima non esisteva, ora funziona.
+- `genera_master_plan.py` scrive anche `97_REGOLE\NAVIGATORE_VOCI.md` (generato, non si modifica a mano): menu principale e tabella di tutte le voci con file, programmi, conferma e log. Si scrive solo se cambia; corretto l'ordine delle funzioni visitate (prima cambiava a ogni esecuzione per l'ordine casuale dei `set`). Provato: tre generazioni, il file si scrive solo la prima; ESITO OK, 0 avvisi.
+- Navigatore: tolte le azioni rapide `D` e `R` del menu principale (duplicati): debug e release solo nel menu `C`, voci 2 e 3. Aggiornati i rimandi in `99_MASTER\CLAUDE.md` e `TODO.md` e due rimandi vecchi in `PROCESSO.md` (voce `T` -> menu `P` 2, voce `8` -> menu `G` 2). Senza commit.
+
+## RUST - scheletri dei micro: `base_err` pronta senza avvisi (2026-12-13)
+- I 17 avvisi di Cargo 1.100 "unused dependency `base_err`" venivano dagli scheletri vuoti. Decisione dell'utente: la dipendenza resta (servira' per la regola 5 appena il micro avra' codice) e si usa con `use base_err as _;` (riga commentata: togliere quando il crate usa `base_err` nel codice).
+- Riga aggiunta nei 17 `src\lib.rs` (macro `04`-`09`, micro di `04_CASA` e `06_LLPP`, `50_SQLI`, `96_LIB`) e nel modello `02_BASE\TEMPLATE_MICRO\src\lib.rs.tpl`, cosi' anche i micro nuovi nascono senza avviso. Fine riga CRLF come il resto del file.
+- Collaudo: fmt OK, clippy OK, test OK (tutti verdi); resta solo l'avviso di `egui_custom`, che e' in sola lettura. Senza commit (repository separate coinvolte: radice, `02_BASE`, i macro e i micro).
+
+## RUST - navigatore: avvio del master in release e compilazione visibile (2026-12-13)
+- Segnalato dall'utente: dopo la compilazione release il master non partiva, e la shell non mostrava l'avanzamento. Causa: `Az-Compila` avviava il master solo in debug (`-not $rel`) e catturava tutto l'output di cargo con `Out-String`, mostrandolo solo alla fine (e solo in caso di errore). L'eseguibile release in se' funzionava (provato: resta aperto).
+- Corretto in `BAT\NAVIGATORE.ps1`: ogni riga di cargo compare subito a video (e va comunque nel log `LOG\COMPILA`); dopo la compilazione si avvia il master del profilo compilato (debug o release); la voce `C` 5 avvia il master piu' recente tra debug e release e dice quale. Anche il collaudo (`fmt`, `clippy`, `test`) mostra le righe di cargo in diretta: la lettura e' in una sola funzione `Esegui-Cargo`, usata da collaudo e compilazione. Sintassi controllata; provati la compilazione release (codice 0) e il collaudo completo (ESITO OK, log in `LOG\COLLAUDO`). Senza commit.
+
+## RUST - MASTER RUST GENERALE: primo scheletro (2026-12-13)
+- Nuovo crate `99_MASTER\master` (egui, componenti di `egui_custom`): menu ad albero a sinistra con le voci del master plan (livelli, micro dal catalogo, colori dei livelli, SERVIZI), casella combinata con filtro per parti di parola (doppio clic: svuota e apre tutto / svuota e chiude tutto), barra del titolo con zoom - % +, Chiaro/Scuro, Chiudi; barra comandi modificabile (`ReorderList`), pagina con dati del catalogo e documenti a schede; impostazioni in `Config\MASTER.ini`. 11 test; collaudo verde; provato a video. Difetti e miglioramenti da vedere insieme in `99_MASTER\TODO.md`.
+- Riparato il workspace: il glob `02_BASE/*` dei membri prendeva anche la cartella `.git` (repository separate) e Cargo non partiva piu'; ora i crate di base sono elencati uno per uno.
+- Compilatore aggiornato da Rust 1.96.1 a **1.100.1** (`rustup update stable`): `egui_custom` usa funzioni nuove. Con Cargo 1.100 compaiono 17 avvisi "dipendenza `base_err` non usata" negli scheletri dei micro (non bloccano clippy): da sistemare.
+- Navigatore: nuova voce `C` 5 "AVVIA IL MASTER senza ricompilare" (`Az-AvviaMaster`: debug, se manca release; se non c'e' nessuno dei due dice di compilare con `D`). Provata: master avviato senza compilare.
+
+
+## RUST - finestra ATTIVITA CLAUDE: stato e orologio a destra (2026-12-13)
+- Richiesta dell'utente: vedere nella shell se Claude lavora o e' fermo, anche mentre ragiona. Nuovi `BAT\attivita_claude.py` (registratore chiamato dagli hook, una riga per evento in `LOG\CLAUDE_ATTIVITA\`) e `BAT\ATTIVITA_CLAUDE.ps1` (pannello a destra di Windows Terminal: LAVORO / RAGIONO / ASPETTO TE / FERMO con orologio ogni secondo e ultime attivita'; `-Apri` non apre doppioni).
+- Hook in `.claude\settings.local.json` (personale, aggiunto al `.gitignore`): SessionStart (apre la finestra), UserPromptSubmit, Pre/PostToolUse, PostToolUseFailure, Notification, Stop; `showThinkingSummaries` attivo. Provati: gli hook scrivono gia' nel log in questa sessione, la finestra e' partita. Navigatore: menu `G`, voce 6. Regola in `97_REGOLE\PROCESSO.md` (Schede di Windows Terminal e Claude). Senza commit.
+
+## RUST - libreria egui_custom: scheda dei componenti e voce nel master plan (2026-12-13)
+- Studiata `C:\CASA\RUST_GIACOMO\egui_custom` (egui/eframe 0.37, 6 crate, 29 pagine `docs\*.md`, 17 esempi). Nuova scheda `96_LIB\EGUI_CUSTOM.md`: dove sta, crate, elenco dei `.md` dei componenti con breve descrizione, esempi, proposta d'uso (dipendenza, non copia; eventuale `lib_egui`). Candidata per la decisione D6, in modo provvisorio.
+- `01_MASTER_PLAN\genera_master_plan.py`: nuova voce `SERVIZI > EGUI_CUSTOM`; parole chiave `egui`, `componenti`, `interfaccia` in `parole_chiave.csv`. Master plan rigenerato (avvisi 0, ESITO OK). Senza commit.
+- Regola dell'utente: `egui_custom` **non va mai pushata** (sola lettura, niente commit); scritta in `96_LIB\CLAUDE.md` con la procedura per recepire i suoi aggiornamenti, rimando in `97_REGOLE\PROCESSO.md` (Git) e nella scheda.
+
 ## RUST - chiusura della sessione: commit collettivo (2026-12-12)
 - Salvataggi fatti dall'utente; commit collettivo di tutto l'albero (`GIT_REPOSITORY.ps1 -Azione Commit -Tutte`, rigenera il file hash) con le modifiche della sessione: navigatore unico e avvio di Claude nella cartella madre, `RIORDINA_APPUNTI.ps1` e menu `T` SUBLIME TEXT, appunti personali riordinati, master plan (casella combinata, doppio clic, pulsanti - e +). Il push collettivo e' dopo il commit, con il `SI` dell'utente.
 - Trovato e corretto: `01_MASTER_PLAN\master_plan_modello.html` (sorgente del generatore) non era mai andato su git, perche' la riga `**/MASTER_PLAN*.html` del blocco generato lo escludeva (su Windows git non distingue maiuscole e minuscole). Aggiunta l'eccezione `!master_plan_modello.html` nel `.gitignore` di `01_MASTER_PLAN`, fuori dal blocco generato; il modello entra nel commit.

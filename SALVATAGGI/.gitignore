@@ -1,0 +1,5 @@
+# SALVATAGGI: cartella di servizio. Su GitHub va vuota (solo questo file e LEGGIMI.md),
+# il contenuto si popola in locale su ogni PC (97_REGOLE\PROCESSO.md, sezione Git)
+*
+!.gitignore
+!LEGGIMI.md

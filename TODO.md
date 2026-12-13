@@ -6,23 +6,29 @@ Aggiornato: 2026-12-12 — **F1-F6 concluse; repository separate su GitHub in co
 
 ## ATTIVE
 - Nessuna in corso. Prossimo passo: F7.
+- **MASTER RUST GENERALE (`99_MASTER\master`): primo scheletro da controllare insieme**; difetti e miglioramenti in `99_MASTER\TODO.md` (12 punti).
+- **Da provare a video: menu `H` voce 1 SALVA SU GIT** (elenco ad albero con lo stato, progetto = macro con i micro, push solo con SI).
+- **Da provare: finestra ATTIVITA CLAUDE** (menu `G`, voce 6): che si apra da sola alla prossima sessione e che lo stato RAGIONO e l'orologio siano chiari.
+- **Interfaccia (D6):** studiata la libreria `egui_custom` (`C:\CASA\RUST_GIACOMO\egui_custom`), scheda in `96_LIB\EGUI_CUSTOM.md` e nel master plan (SERVIZI > EGUI_CUSTOM). Da decidere se adottarla per F7 (micro pilota) e se creare `lib_egui`.
 
 ## DECISIONI DA PRENDERE (piano, sezione 11)
 D2 motore dati (SQLite con trait, raccomandato, o Access/ODBC), D5 consegna eseguibile o sorgente, D6 interfaccia, D7 prefisso `P` sugli oggetti Access, D8 HTML del master plan versionato o no. Codici da confermare: `COND`, `LOTT`, `BILA`, `IMUU`, `SPES`.
 
 ## TODO (in ordine)
+0. **Navigatore, voci per i micro** (regola in `97_REGOLE\NAVIGATORE.md`): nel menu `L`, dentro la cartella di un micro, "collaudo del solo micro" (`cargo test -p <crate>`) e, con F8, "avvia il master con il solo micro".
 1. **F7 micro pilota** (`04_CASA\04_TARI`), **F8 master** (`99_MASTER`), **F9 navigatore**, **F10 migrazione degli altri micro**.
 
 ## NOTE
 - **PUSH DELLA RADICE `RUST_PROJECT`:** i file personali sono stati tolti (fatto); resta il push con `SI` (e verificare dal sito che non ci siano altri file da non rendere pubblici).
 - **Da provare nel browser e nel navigatore** (fatto il 2026-12-12, provato solo con tasti simulati e `node --check`): master plan con casella combinata piu' grande, doppio clic apri/chiudi tutto, pulsanti - e +; navigatore menu `T` (riordino appunti, apertura in Sublime); avvio di Claude dalla cartella madre.
-- **Repository ancora da creare su GitHub** (a poche per volta: GitHub ha risposto "troppe repository troppo in fretta"): `RUST_95_HASH` (origin gia' impostato), `RUST_08_LOTT`, `RUST_50_SQLI`, `RUST_96_LIB`, i micro (`RUST_04_AUTO`, `04_ASSI`, `04_BOLL`, `04_LIBR`, `04_IMUU`, `04_SPES`, `04_TARI`, `06_MANU`, `06_PATR`; i 4 di `05_COND` non esistono ancora), `RUST_20_UTIL` quando sara' definita. Poi `Remote` (menu `H`, voce 4) e push. Sul sito: ramo predefinito `main` (se GitHub mostra un altro nome) e Topic `rust-project`.
+- **Repository ancora da creare su GitHub** (a poche per volta: GitHub ha risposto "troppe repository troppo in fretta"): `RUST_95_HASH` (origin gia' impostato), `RUST_08_LOTT`, `RUST_50_SQLI`, `RUST_96_LIB`, i micro (`RUST_04_AUTO`, `04_ASSI`, `04_BOLL`, `04_LIBR`, `04_IMUU`, `04_SPES`, `04_TARI`, `06_MANU`, `06_PATR`; i 4 di `05_COND` non esistono ancora), `RUST_20_UTIL` quando sara' definita. Poi `Remote` (menu `H`, voce 6) e SALVA SU GIT (voce 1). Sul sito: ramo predefinito `main` (se GitHub mostra un altro nome) e Topic `rust-project`.
 - **Voce `Z` (ricostruzione con `RUST_PROJECT_NUOVA`/`_OLD`)**: piano in `PROCESSO.md`, da costruire. **`RUST_ACCESS`** (i `.mdb` su GitHub): da progettare. **`20_UTIL`**: da definire (codice e riga nel catalogo).
 - **Da provare in console vera:** navigatore a due colonne, scelte con le frecce, intestazione; apertura nel browser delle pagine del master plan (incluse GIT E REPOSITORY e il master plan di un livello).
 - **Test Ctrl+V** in Windows Terminal (testo e immagine) ancora da riferire; poi decidere se ripristinare il backup di `settings.json`.
 - Prossima fase di sviluppo: **F7** micro pilota `04_CASA\04_TARI`, poi F8, F9, F10.
 - **F6 da completare con un `.mdb` vero:** lo scanner e' provato su un database creato con DAO (tabelle, query, collegamenti) e sul catalogo; la lettura di form, report, macro e moduli non e' provata perche' serve un `.mdb` creato da Access (non c'e' una copia di `TB12` su disco). Quando ce n'e' uno: `BAT\SCANNER_MDB.ps1 -Mdb <file>`.
 - **`20_UTIL`** (ex `20_LOG`, rinominata a mano il 2026-12-12) e' una cartella di livello **da definire** (a cosa serve, codice, riga nel catalogo): finche' non c'e' una riga, `BAT\CONTROLLA_LIVELLI.ps1` la segnala come errore (e' voluto, e' il promemoria). Dentro restano i vecchi log (`NAVIGATORE_LOG.txt`, `NAVIGATORE\`), ignorati da git; regola 7: non si cancellano.
+- **Avviso di `egui_custom`** (`unused import picture_picker` in `prelude.rs:40`): compare a ogni clippy/test ma non blocca; la libreria e' in sola lettura, si corregge solo nella sua repository (`96_LIB\CLAUDE.md`).
 - Sublime tiene aperta la cartella: va chiuso prima di rinominare o spostare cartelle.
 - `MSYS_COMANDI.txt` nella radice e' del progetto Access e non funziona qui; e' escluso da git in modo temporaneo (`.gitignore`) finche' non lo togli a mano. Il vecchio navigatore Access e' stato tolto (2026-12-12); si avvia il nuovo solo con `NAVIGATORE_RUST.bat` nella cartella madre (unico ingresso).
 - Navigatore (F9): attiva i bat di servizio, le stampe e altro; il salvataggio collettivo (`A`: livelli 01-99, radice con file e cartelle libere) è già pronto nel bat. Voce `Z` = ricostruzione del progetto da GitHub, da costruire.

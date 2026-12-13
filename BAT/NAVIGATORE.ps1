@@ -65,6 +65,7 @@ function Leggi-Tasto {
 }
 function Scegli-Lista($titolo, [string[]]$opz) {
     # scelta con le frecce: Su/Giu, Invio sceglie, ESC o Q annulla. Ritorna l'indice scelto oppure -1.
+    # Una riga che comincia con [X] (una lettera) si sceglie anche premendo X: per esempio [T] = tutti.
     $cur = 0
     while ($true) {
         Pulisci
@@ -79,7 +80,8 @@ function Scegli-Lista($titolo, [string[]]$opz) {
         }
         if ($fin -lt $opz.Count) { Write-Host "   ... ($($opz.Count - $fin) sotto)" -ForegroundColor DarkGray }
         Write-Host ''
-        Write-Host "$su$giu scegli   Invio conferma   ESC o Q annulla" -ForegroundColor Green
+        $lettere = @($opz | ForEach-Object { if ($_ -match '^\[([A-Z])\] ') { $Matches[1] } })
+        Write-Host ("$su$giu scegli   Invio conferma   ESC o Q annulla" + $(if ($lettere) { '   lettera: ' + ($lettere -join ', ') })) -ForegroundColor Green
         $k = Leggi-Tasto
         if ($k.Nome -eq 'Fine' -or $k.Nome -eq 'Esc' -or $k.Char -ieq 'q') { return -1 }
         elseif ($k.Nome -eq 'Up') { $cur = ($cur - 1 + $opz.Count) % $opz.Count }
@@ -87,6 +89,10 @@ function Scegli-Lista($titolo, [string[]]$opz) {
         elseif ($k.Nome -eq 'Home') { $cur = 0 }
         elseif ($k.Nome -eq 'End') { $cur = $opz.Count - 1 }
         elseif ($k.Nome -eq 'Enter') { return $cur }
+        elseif ($k.Char -match '^[A-Za-z]$') {
+            # lettera di una riga [X]: sceglie quella riga
+            for ($j = 0; $j -lt $opz.Count; $j++) { if ($opz[$j].StartsWith('[' + ([string]$k.Char).ToUpper() + '] ')) { return $j } }
+        }
     }
 }
 function Pausa {
@@ -111,42 +117,51 @@ function Esegui-Script($file, $argomenti) {
 function Esegui-Bat($comando) { & cmd /c $comando | Out-Host; return $LASTEXITCODE }
 
 # ---------------------------------------------------------------- azioni
+function Esegui-Cargo($comando) {
+    # esegue un comando cargo nella radice: ogni riga compare subito a video (grigio) e si raccoglie per il log
+    $righe = New-Object System.Collections.Generic.List[string]
+    Push-Location $Radice
+    & cmd /c ($comando + ' 2>&1') | ForEach-Object { $r = [string]$_; $righe.Add($r); Write-Host "    $r" -ForegroundColor DarkGray }
+    $rc = $LASTEXITCODE
+    Pop-Location
+    return [pscustomobject]@{ Codice = $rc; Testo = ($righe -join "`r`n") }
+}
 function Az-Collaudo {
     $dir = Join-Path $Radice 'LOG\COLLAUDO'; New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $log = Join-Path $dir ('COL_{0}_LOG.txt' -f (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'))
     $passi = @(@('cargo fmt --all --check', 'fmt'), @('cargo clippy --workspace -- -D warnings', 'clippy'), @('cargo test --workspace', 'test'))
     $peggiore = 0
-    Push-Location $Radice
     foreach ($p in $passi) {
         Write-Host ("STATO  [COLL]  " + $p[1] + ' ...') -ForegroundColor Cyan
-        $out = & cmd /c ($p[0] + ' 2>&1') | Out-String
-        $rc = $LASTEXITCODE
+        $esito = Esegui-Cargo $p[0]
+        $rc = $esito.Codice; $out = $esito.Testo
         Add-Content -Path $log -Value ("=== " + $p[0] + " (codice $rc) ===`r`n" + $out) -Encoding UTF8
         if ($rc -eq 0) { Write-Host ("  OK     " + $p[1]) -ForegroundColor Green } else { Write-Host ("  ERRORE " + $p[1]) -ForegroundColor Red; ($out -split "`n" | Select-Object -Last 8) | ForEach-Object { Write-Host "    $_" }; $peggiore = 2 }
     }
-    Pop-Location
     Write-Host "ESITO: $(if ($peggiore -eq 0) { 'OK' } else { 'ERRORE' })   log: $log"
     return $peggiore
 }
 function Az-Compila($profilo) {
+    # Avvia il master in un profilo, compilando prima solo le modifiche (cargo e' incrementale: senza modifiche finisce in pochi secondi).
+    #   debug   = per controllare gli errori: compila le ultime modifiche, apre il master con la finestra dei log
+    #   release = versione definitiva: se ci sono modifiche non ancora compilate in release le compila, poi apre il master
     $rel = ($profilo -eq 'release')
-    if ($rel -and -not (Chiedi-SI 'Compilo tutto il workspace in RELEASE (lento, scrive in 98_TARGET\release).')) { return 1 }
     $dir = Join-Path $Radice 'LOG\COMPILA'; New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $log = Join-Path $dir ('CMP_{0}_{1}_LOG.txt' -f $profilo, (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'))
     $cmd = if ($rel) { 'cargo build --workspace --release' } else { 'cargo build --workspace' }
-    Write-Host ("STATO  [COMPILA]  $cmd ...") -ForegroundColor Cyan
-    Push-Location $Radice
-    $out = & cmd /c ($cmd + ' 2>&1') | Out-String
-    $rc = $LASTEXITCODE
-    Pop-Location
+    Write-Host ("STATO  [COMPILA]  $profilo`: controllo le modifiche e compilo solo se serve ($cmd) ...") -ForegroundColor Cyan
+    $esito = Esegui-Cargo $cmd
+    $rc = $esito.Codice; $out = $esito.Testo
     Add-Content -Path $log -Value ("=== $cmd (codice $rc) ===`r`n" + $out) -Encoding UTF8
-    if ($rc -ne 0) { Write-Host '  ERRORE di compilazione' -ForegroundColor Red; ($out -split "`n" | Select-Object -Last 12) | ForEach-Object { Write-Host "    $_" }; Write-Host "log: $log"; return 2 }
-    Write-Host ('  OK     compilato in ' + $profilo) -ForegroundColor Green
-    $exe = @(Get-ChildItem -LiteralPath (Join-Path $Radice "98_TARGET\$profilo") -Filter *.exe -ErrorAction SilentlyContinue)
-    if ($exe.Count -eq 0) { Write-Host '  Nessun eseguibile prodotto: il master di consegna (99_MASTER, F8) non esiste ancora, per ora ci sono solo librerie.' -ForegroundColor Yellow }
-    else { $exe | ForEach-Object { Write-Host ('  eseguibile: ' + $_.FullName) } }
+    if ($rc -ne 0) { Write-Host '  ERRORE di compilazione: il master NON si avvia (si aprirebbe la versione vecchia)' -ForegroundColor Red; ($out -split "`n" | Select-Object -Last 12) | ForEach-Object { Write-Host "    $_" }; Write-Host "log: $log"; return 2 }
+    $compilati = @($out -split "`r?`n" | Where-Object { $_ -match '^\s*Compiling ' }).Count
+    if ($compilati -eq 0) { Write-Host "  OK     nessuna modifica dall'ultima compilazione in $profilo" -ForegroundColor Green }
+    else { Write-Host "  OK     compilate le ultime modifiche in $profilo ($compilati crate)" -ForegroundColor Green }
     $master = Join-Path $Radice "98_TARGET\$profilo\master.exe"
-    if (-not $rel -and (Test-Path $master)) { Write-Host '  Avvio master (debug)...' -ForegroundColor Cyan; Start-Process $master }
+    if (Test-Path $master) {
+        Write-Host ("  Avvio master ($profilo, compilato il {0:dd/MM/yyyy HH:mm}): $master" -f (Get-Item $master).LastWriteTime) -ForegroundColor Cyan
+        Start-Process $master
+    } else { Write-Host "  master.exe non trovato in 98_TARGET\$profilo" -ForegroundColor Yellow }
     Write-Host "log: $log"
     return 0
 }
@@ -250,20 +265,63 @@ function Az-MasterLivello {
     Start-Process ('file:///' + ($f -replace '\\', '/'))
     return 0
 }
+function Stato-Rep($dir) {
+    # stato di una repository per l'elenco del menu GIT: modifiche da salvare, commit da inviare, collegata o no a GitHub
+    $st = [pscustomobject]@{ Git = $false; Mod = 0; Inv = 0; Origin = $false }
+    if (-not (Test-Path -LiteralPath (Join-Path $dir '.git'))) { return $st }
+    $st.Git = $true
+    $st.Mod = @(& git -C $dir status --porcelain 2>$null | Where-Object { $_ }).Count
+    & git -C $dir remote get-url origin *> $null; $st.Origin = ($LASTEXITCODE -eq 0)
+    & git -C $dir rev-parse --verify -q HEAD *> $null
+    if ($LASTEXITCODE -ne 0 -or -not $st.Origin) { return $st }
+    # commit da inviare: dopo l'ultimo push, oppure tutti se la repository non e' mai stata inviata
+    & git -C $dir rev-parse --abbrev-ref '@{u}' *> $null
+    if ($LASTEXITCODE -eq 0) { $st.Inv = [int](& git -C $dir rev-list --count '@{u}..HEAD') } else { $st.Inv = [int](& git -C $dir rev-list --count HEAD) }
+    return $st
+}
+function Testo-Stato($st) {
+    # come si legge lo stato nell'elenco
+    if (-not $st.Git) { return '(senza repository: si salta)' }
+    $p = @()
+    if ($st.Mod -eq 1) { $p += '1 modifica' } elseif ($st.Mod -gt 1) { $p += "$($st.Mod) modifiche" }
+    if ($st.Inv -gt 0) { $p += "$($st.Inv) commit da inviare" }
+    if (-not $st.Origin) { $p += 'non collegata a GitHub' }
+    if ($p.Count -eq 0) { return 'a posto' }
+    return ($p -join ', ')
+}
 function Az-GitRep($azione) {
-    # una o tutte le repository: BAT\GIT_REPOSITORY.ps1. Il PUSH chiede sempre SI nello script (regola 9), anche con $ConfermaSI spento.
-    $cart = @($cat.Keys | Sort-Object | Where-Object { Test-Path -LiteralPath (Join-Path $Radice $_) -PathType Container })
-    foreach ($sv in '01_MASTER_PLAN', '03_CODICI', '95_HASH') { if (Test-Path -LiteralPath (Join-Path $Radice $sv)) { $cart += $sv } }
-    $opz = @('TUTTO L''ALBERO (collettivo: tutte le repository)', 'RADICE = RUST_PROJECT') + $cart
-    $i = Scegli-Lista ("$($azione.ToUpper()): su quale repository?") $opz
+    # una repository, un progetto (macro con i suoi micro) o T = tutte: BAT\GIT_REPOSITORY.ps1.
+    # Il PUSH chiede sempre SI nello script (regola 9), anche con $ConfermaSI spento.
+    Write-Host 'Leggo lo stato delle repository...' -ForegroundColor DarkGray
+    $cart = @($cat.Keys) + @('01_MASTER_PLAN', '03_CODICI', '99_MASTER', '95_HASH')
+    $cart = @($cart | Where-Object { Test-Path -LiteralPath (Join-Path $Radice $_) -PathType Container } | Sort-Object)
+    # righe: la radice, poi l'albero in ordine di cartella, con i micro rientrati sotto il loro macro
+    $righe = @([pscustomobject]@{ Sc = 'RADICE'; Etichetta = 'RUST_PROJECT (la sola radice)'; St = (Stato-Rep $Radice) })
+    foreach ($c in $cart) {
+        $liv = ($c -split '\\').Count - 1
+        $righe += [pscustomobject]@{ Sc = $c; Etichetta = (('   ' * $liv) + (Split-Path $c -Leaf)); St = (Stato-Rep (Join-Path $Radice $c)) }
+    }
+    $mod = ($righe | ForEach-Object { $_.St.Mod } | Measure-Object -Sum).Sum
+    $inv = ($righe | ForEach-Object { $_.St.Inv } | Measure-Object -Sum).Sum
+    $opz = @(('[T] TUTTI'.PadRight(34) + "$mod modifiche, $inv commit da inviare")) + @($righe | ForEach-Object { '    ' + $_.Etichetta.PadRight(30) + (Testo-Stato $_.St) })
+    $tit = @{ Salva = 'SALVA SU GIT'; Pull = 'PULL'; Inizializza = 'INIZIALIZZA'; Remote = 'COLLEGA ORIGIN' }[$azione]
+    $i = Scegli-Lista "$tit`: scegli il progetto (comprende i micro che ha sotto) o T = tutti" $opz
     if ($i -lt 0) { return 1 }
-    $sc = if ($i -eq 0) { 'T' } elseif ($i -eq 1) { 'RADICE' } else { $opz[$i] }
+    $sc = if ($i -eq 0) { 'T' } else { $righe[$i - 1].Sc }
+    # le righe interessate dalla scelta: per sapere se c'e' qualcosa da salvare
+    $scelte = if ($sc -eq 'T') { $righe } elseif ($sc -eq 'RADICE') { @($righe[0]) } else { @($righe | Where-Object { $_.Sc -eq $sc -or $_.Sc -like ($sc + '\*') }) }
     $arg = @('-Azione', $azione)
     if ($sc -ceq 'T') { $arg += '-Tutte' } else { $arg += @('-Cartella', $sc) }
-    if ($azione -eq 'Commit') {
-        $msg = (Read-Host 'Messaggio del commit').Trim()
-        if ($msg -eq '') { Write-Host 'Messaggio vuoto: annullato.' -ForegroundColor Yellow; return 1 }
-        $arg += @('-Messaggio', $msg)
+    if ($azione -eq 'Salva') {
+        $m = ($scelte | ForEach-Object { $_.St.Mod } | Measure-Object -Sum).Sum
+        $n = ($scelte | ForEach-Object { $_.St.Inv } | Measure-Object -Sum).Sum
+        if ($m -eq 0 -and $n -eq 0) { Write-Host 'Niente da salvare: nessuna modifica e nessun commit da inviare.' -ForegroundColor Yellow; return 1 }
+        Write-Host "Repository: $(@($scelte).Count)   modifiche: $m   commit da inviare: $n" -ForegroundColor Cyan
+        if ($m -gt 0) {
+            $msg = (Read-Host 'Messaggio del commit (vuoto = annulla)').Trim()
+            if ($msg -eq '') { Write-Host 'Messaggio vuoto: annullato.' -ForegroundColor Yellow; return 1 }
+            $arg += @('-Messaggio', $msg)
+        }
     }
     if ($azione -eq 'Remote') {
         $pr = (Read-Host 'Account GitHub (proprietario delle repository)').Trim()
@@ -392,15 +450,14 @@ function Voci-Radice {
     $v = New-Object System.Collections.Generic.List[object]
     $v.Add((Sep 'AZIONI RAPIDE (una lettera)'))
     $v.Add((Voce 'M' 'AVVIO MASTER PLAN: lo aggiorna se serve e lo apre nel browser' { Az-MasterPlan '' $false }))
-    $v.Add((Voce 'D' 'DEBUG: compila il workspace in debug (e avvia master.exe se esiste)' { Az-Compila 'debug' }))
-    $v.Add((Voce 'R' 'RELEASE: compila il workspace in release (lento, scrive in 98_TARGET\release)' { Az-Compila 'release' }))
     $v.Add((Sep 'MENU (lettera o frecce + Invio)'))
     $v.Add((Macro 'P' 'MASTER PLAN: altre voci, rigenerazione forzata, specifiche del navigatore'))
-    $v.Add((Macro 'C' 'COLLAUDO E COMPILAZIONE: collaudo, debug, release, controllo livelli'))
+    $v.Add((Macro 'R' 'RUST: avvia il master in DEBUG (controllo errori) o in RELEASE (versione definitiva)'))
+    $v.Add((Macro 'C' 'COLLAUDO E CONTROLLI: fmt, clippy, test e controllo livelli'))
     $v.Add((Macro 'K' 'CATALOGO E MICRO: catalogo dei codici, raccordi, nuovo micro'))
     $v.Add((Macro 'S' 'SALVATAGGI: salva cartelle, apri SALVATAGGI'))
-    $v.Add((Macro 'G' 'GIT, CLAUDE E AMBIENTE: git, Claude, profili, log'))
-    $v.Add((Macro 'H' 'GITHUB: repository separate RUST_<NN>_<COD>, piano, prerequisiti e stato'))
+    $v.Add((Macro 'G' 'CLAUDE E AMBIENTE: Claude, profili, log, ricostruzione'))
+    $v.Add((Macro 'H' 'GIT: SALVA un progetto (con i suoi micro) o T = tutti, pull, stato, repository su GitHub'))
     $v.Add((Macro 'T' 'SUBLIME TEXT: riordina gli appunti personali (sezione IDEE), apri in Sublime'))
     $v.Add(([pscustomobject]@{ Tipo = 'livelli'; Chiave = 'L'; Testo = 'LIVELLI E CARTELLE: naviga 01, 02, 03... e i loro micro'; Path = ''; Blocco = $null }))
     $v.Add((Sep 'USCITA'))
@@ -424,11 +481,14 @@ function Voci-Macro($chiave) {
             $v.Add((Voce '9' 'Apri il master plan di UN livello (04_CASA, 05_COND, ...): chiede il livello' { Az-MasterLivello }))
         }
         'C' {
-            $v.Add((Sep 'COLLAUDO E COMPILAZIONE'))
+            $v.Add((Sep 'COLLAUDO E CONTROLLI'))
             $v.Add((Voce '1' 'Collaudo: fmt, clippy, test' { Az-Collaudo }))
-            $v.Add((Voce '2' 'DEBUG: compila il workspace in debug (e avvia master.exe se esiste)' { Az-Compila 'debug' }))
-            $v.Add((Voce '3' 'RELEASE: compila il workspace in release (lento, scrive in 98_TARGET\release)' { Az-Compila 'release' }))
-            $v.Add((Voce '4' 'Controlla i livelli: catalogo contro cartelle su disco' { Esegui-Script 'CONTROLLA_LIVELLI.ps1' @() }))
+            $v.Add((Voce '2' 'Controlla i livelli: catalogo contro cartelle su disco' { Esegui-Script 'CONTROLLA_LIVELLI.ps1' @() }))
+        }
+        'R' {
+            $v.Add((Sep 'RUST: AVVIO DEL MASTER (compila solo se serve)'))
+            $v.Add((Voce '1' 'MASTER DEBUG: per controllare gli errori. Compila le ultime modifiche e avvia il master (con la finestra dei log)' { Az-Compila 'debug' }))
+            $v.Add((Voce '2' 'MASTER RELEASE: versione definitiva. Se ci sono modifiche le compila in release, poi avvia il master' { Az-Compila 'release' }))
         }
         'K' {
             $v.Add((Sep 'CATALOGO E MICRO'))
@@ -444,16 +504,17 @@ function Voci-Macro($chiave) {
             $v.Add((Voce '2' 'Apri la cartella SALVATAGGI' { Start-Process explorer.exe (Join-Path $Radice 'SALVATAGGI'); 0 }))
         }
         'H' {
-            $v.Add((Sep 'GITHUB'))
-            $v.Add((Voce '1' 'Piano delle repository separate RUST_<NN>_<COD> (macro e micro) e controllo dei prerequisiti: sola lettura' { Esegui-Script 'GITHUB_PIANO.ps1' @() }))
-            $v.Add((Voce '2' 'Stato di tutte le repository: RUST_PROJECT e le cartelle del catalogo che hanno un .git (sola lettura)' { Az-GitTutte }))
-            $v.Add((Voce '3' 'Inizializza le repository: git init per cartella e blocco .gitignore dal catalogo (tutte o una; nessun commit)' { Az-GitRep 'Inizializza' }))
-            $v.Add((Voce '4' 'Collega origin su GitHub (tutte o una): chiede l''account' { Az-GitRep 'Remote' }))
-            $v.Add((Voce '5' 'COMMIT: collettivo (tutto l''albero) o di una sola repository; chiede il messaggio' { Az-GitRep 'Commit' }))
-            $v.Add((Voce '6' 'PUSH: collettivo o di una sola repository; chiede SI sempre (mai --force)' { Az-GitRep 'Push' }))
-            $v.Add((Voce '7' 'PULL: collettivo o di una sola repository; solo --ff-only e solo senza commit da inviare' { Az-GitRep 'Pull' }))
-            $v.Add((Voce '8' 'HASH: crea il file hash dell''originale (CASA); si crea anche a ogni commit collettivo e a ogni salvataggio collettivo' { Az-Hash 'Genera' }))
-            $v.Add((Voce '9' 'HASH: verifica questa copia contro l''originale (dopo il pull su un altro PC: ufficio, San Giorno)' { Az-Hash 'Verifica' }))
+            $v.Add((Sep 'GIT: SALVARE IL LAVORO (un progetto con i suoi micro, oppure T = tutti)'))
+            $v.Add((Voce '1' 'SALVA SU GIT: scegli il progetto (elenco con lo stato), messaggio, commit; poi push solo se scrivi SI' { Az-GitRep 'Salva' }))
+            $v.Add((Voce '2' 'PULL: di un progetto o T = tutti; solo --ff-only e solo senza commit da inviare' { Az-GitRep 'Pull' }))
+            $v.Add((Voce '3' 'STATO in dettaglio: i file modificati di ogni repository (sola lettura)' { Az-GitTutte }))
+            $v.Add((Sep 'REPOSITORY SU GITHUB (si imposta una volta)'))
+            $v.Add((Voce '4' 'Piano delle repository separate RUST_<NN>_<COD> (macro e micro) e controllo dei prerequisiti: sola lettura' { Esegui-Script 'GITHUB_PIANO.ps1' @() }))
+            $v.Add((Voce '5' 'Inizializza le repository: git init per cartella e blocco .gitignore dal catalogo (una o T = tutte; nessun commit)' { Az-GitRep 'Inizializza' }))
+            $v.Add((Voce '6' 'Collega origin su GitHub (una o T = tutte): dopo aver creato la repository sul sito; chiede l''account' { Az-GitRep 'Remote' }))
+            $v.Add((Sep 'HASH'))
+            $v.Add((Voce '7' 'HASH: crea il file hash dell''originale (CASA); si crea anche a ogni commit collettivo e a ogni salvataggio collettivo' { Az-Hash 'Genera' }))
+            $v.Add((Voce '8' 'HASH: verifica questa copia contro l''originale (dopo il pull su un altro PC: ufficio, San Giorno)' { Az-Hash 'Verifica' }))
         }
         'T' {
             $v.Add((Sep 'SUBLIME TEXT: README_APPUNTI_PERSONALI.md'))
@@ -462,12 +523,13 @@ function Voci-Macro($chiave) {
             $v.Add((Voce '3' 'Apri README_APPUNTI_PERSONALI.md in Sublime Text' { Az-ApriSublime (Join-Path $Radice 'README_APPUNTI_PERSONALI.md') }))
         }
         'G' {
-            $v.Add((Sep 'GIT, CLAUDE E AMBIENTE'))
+            $v.Add((Sep 'CLAUDE E AMBIENTE'))
             $v.Add((Voce '1' 'Apri Claude in una nuova scheda (RUST_PROJECT)' { Az-Claude $Radice }))
             $v.Add((Voce '2' 'Aggiorna i profili di Windows Terminal' { if (Chiedi-SI 'Aggiorno settings.json di Windows Terminal (con backup).') { Esegui-Script 'AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1' @() } else { 1 } }))
-            $v.Add((Voce '3' 'Stato di git' { Az-Git }))
+            $v.Add((Voce '3' 'Stato di git della sola radice RUST_PROJECT (tutte le repository: menu H, voce 3)' { Az-Git }))
             $v.Add((Voce '4' 'Apri la cartella dei log' { Start-Process explorer.exe (Join-Path $Radice 'LOG'); 0 }))
             $v.Add((Voce '5' 'Ricostruzione del progetto da GitHub' { Az-NonCostruita 'Ricostruzione da GitHub' 'Da sviluppare: clone del repository, copia di cio'' che git non ha da SALVATAGGI, cargo check.' }))
+            $v.Add((Voce '6' 'ATTIVITA DI CLAUDE: apre a destra la finestra con stato, orologio e ultime attivita (si apre da sola all''avvio di Claude)' { Esegui-Script 'ATTIVITA_CLAUDE.ps1' @('-Apri') }))
         }
     }
     $v.Add((Sep 'USCITA'))

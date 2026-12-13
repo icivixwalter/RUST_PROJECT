@@ -3,7 +3,7 @@
 # I glob elencano solo cartelle che hanno un Cargo.toml: se ne aggiungono man mano.
 [workspace]
 resolver = "3"
-members = ["02_BASE/*", "04_CASA/04_TARI", "04_CASA", "04_CASA/04_AUTO", "04_CASA/04_AUTO/04_ASSI", "04_CASA/04_AUTO/04_BOLL", "04_CASA/04_AUTO/04_LIBR", "04_CASA/04_IMUU", "04_CASA/04_SPES", "06_LLPP/06_MANU", "06_LLPP/06_PATR", "05_COND", "06_LLPP", "07_PRES", "08_LOTT", "09_ALTR", "96_LIB", "50_SQLI"]
+members = ["02_BASE/base_err", "02_BASE/base_log", "02_BASE/base_config", "02_BASE/base_db", "02_BASE/base_catalogo", "04_CASA/04_TARI", "04_CASA", "04_CASA/04_AUTO", "04_CASA/04_AUTO/04_ASSI", "04_CASA/04_AUTO/04_BOLL", "04_CASA/04_AUTO/04_LIBR", "04_CASA/04_IMUU", "04_CASA/04_SPES", "06_LLPP/06_MANU", "06_LLPP/06_PATR", "05_COND", "06_LLPP", "07_PRES", "08_LOTT", "09_ALTR", "96_LIB", "50_SQLI", "99_MASTER/master"]
 exclude = ["ACCESS", "target", "98_TARGET", "02_BASE/TEMPLATE_MICRO"]
 
 [workspace.package]
@@ -19,3 +19,5 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 unwrap_used = "warn"
 expect_used = "warn"
+# ogni elemento, anche privato, ha il suo commento /// (97_REGOLE\RUST.md, sezione Commenti): ne nasce la DOCUMENTAZIONE CODICE RUST
+missing_docs_in_private_items = "warn"

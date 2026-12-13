@@ -20,6 +20,29 @@ Sono il sostituto del "collaudo" di Access. Un crate con test rossi non si conse
 - `missing_docs = "warn"`: ogni elemento pubblico ha un commento `///` (è la "Description" del codice).
 - `clippy::unwrap_used` e `expect_used`: solo nei test.
 
+## Commenti: la spiegazione del codice
+I commenti si scrivono **chiari e completi, in italiano**, perché da loro si genera la **documentazione del codice** (master plan > SERVIZI > DOCUMENTAZIONE CODICE RUST): chi la legge deve capire cosa fa ogni parte senza aprire il sorgente.
+- **`//!` in cima a ogni file:** a cosa serve il modulo, come si usa, le scelte importanti.
+- **`///` su ogni elemento, anche privato:** funzioni, struct e i loro campi, enum e le loro varianti, costanti. Si scrive **cosa fa** e **perché**, non come è scritto riga per riga: cosa riceve, cosa restituisce, quando dà errore, i casi particolari. Per un difetto corretto, il motivo (per esempio la costante `BORDO_CASELLA` del master).
+- **`//` dentro le funzioni:** per spiegare un passaggio non ovvio. Dentro una funzione `///` non si usa (Rust lo segnala).
+- **Clippy lo controlla:** `missing_docs_in_private_items` nel `Cargo.toml` della radice, oltre a `missing_docs` per gli elementi pubblici. Un elemento senza `///` fa fallire il collaudo.
+
+## Clippy: a cosa serve
+Clippy è il **controllore ufficiale del codice Rust**: un programma che si installa con il compilatore, legge il codice senza eseguirlo e segnala i problemi prima che diventino errori veri. È un revisore automatico che rilegge ogni riga.
+- **Errori probabili:** codice che compila ma rischia di sbagliare o di fermarsi (un `unwrap()` su un file che può mancare, un confronto sempre vero, un ciclo senza fine).
+- **Codice complicato:** suggerisce la forma più semplice (`if x == true` diventa `if x`, una copia inutile di una variabile si toglie).
+- **Lentezze evitabili:** per esempio una stringa ricostruita a ogni giro di un ciclo.
+- **Le regole del progetto:** quelle di `97_REGOLE\RUST.md` (sezione Lint del workspace), tradotte per la macchina nel `Cargo.toml` della radice (`[workspace.lints.rust]` e `[workspace.lints.clippy]`): niente `unsafe`, documentazione `///` di ogni elemento pubblico, niente `unwrap`/`expect` fuori dai test. Oltre a queste, clippy ha centinaia di controlli suoi già attivi.
+
+| Chi | Cosa controlla |
+|---|---|
+| compilatore (`cargo build`) | che il codice sia **corretto**: si può trasformare in un programma |
+| `cargo fmt` | che il testo sia **in ordine** (rientri, spazi, a capo) |
+| `cargo clippy` | che il codice sia **scritto bene** e rispetti le regole |
+| `cargo test` | che il programma **si comporti** come previsto |
+
+Nel collaudo si lancia con `cargo clippy --workspace -- -D warnings` (navigatore: menu `C`, voce 1): `-D warnings` trasforma ogni avviso in errore, quindi basta un avviso perché l'ESITO sia ERRORE e il codice non si consegni. Gli avvisi di librerie esterne in sola lettura (per esempio `egui_custom`) compaiono ma non bloccano.
+
 ## Errori e log
 - Ogni funzione che può fallire restituisce `base_err::Risultato<T>`; il punto di chiamata entra nell'errore.
 - Il log passa da `base_log` (R4). Un `println!` non è un log.
