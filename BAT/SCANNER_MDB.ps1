@@ -54,14 +54,14 @@ function Controlla-Nome($nome, $tipo, $descrizione) {
     if ($nome -match '(?i)^Copia di|^Copy of') { $m.Add('oggetto "Copia di"') }
     if ($nome -cmatch '^ZZ_') { $m.Add('oggetto di prova ZZ_ (mai nella versione consegnata)') }
     $niv = ''; $cod = ''; $num = ''
-    if ($nome -cmatch '^P(\d\d)_([A-Z0-9]{4})_') {
+    if ($nome -cmatch '^P(\d\d)_([A-Z0-9]{3,4})_') {
         $niv = $Matches[1]; $cod = $Matches[2]
         if (-not $catalogo.ContainsKey("$niv/$cod")) { $m.Add("codice $niv/$cod non in catalogo") }
         if ($nome -cmatch '_TB(\d\d)_') { $num = [string][int]$Matches[1] }
         if ($tipo -in @('Tbl', 'Lnk')) {
-            if ($nome -cnotmatch '^P\d\d_[A-Z0-9]{4}_TB\d\d_[A-Z0-9_]+$') { $m.Add('tabella fuori schema P<NN>_<MICR>_TB<NN>_<NOME> (nome in maiuscolo)') }
+            if ($nome -cnotmatch '^P\d\d_[A-Z0-9]{3,4}_TB\d\d_[A-Z0-9_]+$') { $m.Add('tabella fuori schema P<NN>_<MICR>_TB<NN>_<NOME> (nome in maiuscolo)') }
         } else {
-            if ($nome -cnotmatch "^P\d\d_[A-Z0-9]{4}_TB\d\d_($TipiNome)_\d\d_[A-Za-z0-9_]+$") { $m.Add('oggetto fuori schema P<NN>_<MICR>_TB<NN>_<TIPO>_<NN>_<NOME>') }
+            if ($nome -cnotmatch "^P\d\d_[A-Z0-9]{3,4}_TB\d\d_($TipiNome)_\d\d_[A-Za-z0-9_]+$") { $m.Add('oggetto fuori schema P<NN>_<MICR>_TB<NN>_<TIPO>_<NN>_<NOME>') }
             elseif ($nome -cmatch "_TB\d\d_($TipiNome)_") {
                 $tn = $Matches[1]
                 $ok = ($tn -eq $tipo) -or ($tipo -eq 'Mdl' -and $tn -eq 'Cls') -or ($tipo -eq 'Mdl' -and $tn -eq 'Srv')
@@ -91,7 +91,7 @@ try {
     $fileCat = Join-Path $Radice '03_CODICI\CODICI.csv'
     foreach ($r in (Import-Csv -Path $fileCat -Delimiter ';' -Encoding UTF8)) { $catalogo[('{0}/{1}' -f $r.Livello, $r.Codice)] = $r }
     Log "codici nel catalogo: $($catalogo.Count)"
-    if ($nomeMdb -cnotmatch '^\d\d_[A-Z0-9]{4}_[A-Z0-9_]+\.mdb$' -and $nomeMdb -ne '03_CODICI.mdb') { Avviso "nome del database '$nomeMdb' fuori schema <NN>_<MICR>_<NOME>.mdb" }
+    if ($nomeMdb -cnotmatch '^\d\d_[A-Z0-9]{3,4}_[A-Z0-9_]+\.mdb$' -and $nomeMdb -ne '03_CODICI.mdb') { Avviso "nome del database '$nomeMdb' fuori schema <NN>_<MICR>_<NOME>.mdb" }
     elseif (-not ($catalogo.Values | Where-Object { $_.DatabaseAccess -eq $nomeMdb }) -and $nomeMdb -ne '03_CODICI.mdb') { Avviso "il database '$nomeMdb' non e' indicato in nessuna riga del catalogo (colonna DatabaseAccess)" }
 
     Log 'passo 2: copia del database in %TEMP% (l''originale non si apre)'

@@ -1,5 +1,6 @@
-# 98_TARGET: cartella di servizio. Su GitHub va vuota (solo questo file e LEGGIMI.md),
-# il contenuto si popola in locale su ogni PC (97_REGOLE\PROCESSO.md, sezione Git)
+# 98_TARGET: cartella di servizio, solo locale (decisione dell'utente, 2026-12-13).
+# Contiene la compilazione di Cargo (cargo build, debug e release), che si riempie da sola su ogni PC.
+# NON va mai su GitHub. Su GitHub va SOLO questo file, che fa esistere la cartella dopo il download.
+# Regola: 97_REGOLE\PROCESSO.md, sezione Git.
 *
 !.gitignore
-!LEGGIMI.md

@@ -28,7 +28,7 @@ $csv = Join-Path $Radice '03_CODICI\CODICI.csv'
 if (Test-Path $csv) { foreach ($r in (Import-Csv -Path $csv -Delimiter ';' -Encoding UTF8)) { $cat[$r.Cartella] = $r } }
 $descTop = @{ '01_MASTER_PLAN'='master plan HTML'; '02_BASE'='librerie comuni'; '03_CODICI'='catalogo dei codici'; '96_LIB'='librerie di servizio'
     '97_REGOLE'='regole in dettaglio'; '99_MASTER'='master finale di consegna'; 'BAT'='bat e script di servizio'; 'LOG'='log dei bat'
-    'SALVATAGGI'='salvataggi per crate'; 'ACCESS'='progetti Access (solo locale, fuori da git)' }
+    'SALVATAGGI'='salvataggi per crate'; 'ACCESS'='superata: i database Access stanno nella cartella MDB del loro micro' }
 $coloriLiv = @{ '01'='Gray'; '02'='DarkYellow'; '03'='Yellow'; '04'='Green'; '05'='DarkYellow'; '06'='Blue'; '07'='Magenta'; '08'='DarkMagenta'
     '09'='Cyan'; '96'='Gray'; '97'='DarkGray'; '99'='DarkCyan' }
 $nascoste = @('src', '.git', 'target', '.cargo', '98_TARGET')
@@ -191,6 +191,9 @@ function Az-SalvaConsole {
     return $p.ExitCode
 }
 function Ultimo-Salvataggio($nome) {
+    # la cartella MDB di un micro (04_CASA\04_SPES\MDB) ha l'archivio 04_SPES_MDB_Backup
+    $parti = $nome -split '\\'
+    if ($parti.Count -ge 2 -and $parti[-1] -eq 'MDB') { $nome = $parti[-2] + '_MDB' }
     $d = Join-Path $Radice ('SALVATAGGI\' + $nome + '_Backup')
     if (-not (Test-Path $d)) { return 'mai salvata' }
     $u = Get-ChildItem -LiteralPath $d -Directory -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
@@ -206,7 +209,7 @@ function Az-UltimoLog {
     return 0
 }
 function Az-NuovoMicro($livello, $padre) {
-    $cod = (Read-Host 'Codice del micro (4 lettere maiuscole, oppure DFnn/TBnn/UTnn; vuoto = annulla)').Trim()
+    $cod = (Read-Host 'Codice del micro (3 o 4 lettere maiuscole, oppure DFnn/TBnn/UTnn; vuoto = annulla)').Trim()
     if ($cod -eq '') { return 1 }
     $a = @('-Codice', $cod)
     $esiste = $cat.Values | Where-Object { $_.Codice -eq $cod }
@@ -273,7 +276,9 @@ function Stato-Rep($dir) {
     $st.Mod = @(& git -C $dir status --porcelain 2>$null | Where-Object { $_ }).Count
     & git -C $dir remote get-url origin *> $null; $st.Origin = ($LASTEXITCODE -eq 0)
     & git -C $dir rev-parse --verify -q HEAD *> $null
-    if ($LASTEXITCODE -ne 0 -or -not $st.Origin) { return $st }
+    if ($LASTEXITCODE -ne 0) { return $st }
+    # mai inviata e non collegata: tutti i commit sono da inviare (il SALVA collega l'origin da solo)
+    if (-not $st.Origin) { $st.Inv = [int](& git -C $dir rev-list --count HEAD); return $st }
     # commit da inviare: dopo l'ultimo push, oppure tutti se la repository non e' mai stata inviata
     & git -C $dir rev-parse --abbrev-ref '@{u}' *> $null
     if ($LASTEXITCODE -eq 0) { $st.Inv = [int](& git -C $dir rev-list --count '@{u}..HEAD') } else { $st.Inv = [int](& git -C $dir rev-list --count HEAD) }
@@ -346,6 +351,15 @@ function Az-BatGit($path) {
     Remove-Item Env:\NAVIGATORE_RUST -ErrorAction SilentlyContinue
     return $rc
 }
+function Az-Ricostruisci {
+    # voce Z: copia completa da GitHub in C:\CASA\RUST_PROJECT_NUOVA (BAT\RICOSTRUISCI_DA_GITHUB.ps1, che chiede SI)
+    $lu = @('UFFICIO', 'SANGIORNO', 'CASA (prova a casa)', 'ALTRO (scrivo il nome)')
+    $i = Scegli-Lista 'RICOSTRUZIONE DA GITHUB: dove ti trovi? (serve al confronto dell''impronta)' $lu
+    if ($i -lt 0) { return 1 }
+    $luogo = @('UFFICIO', 'SANGIORNO', 'PROVA_CASA')[[Math]::Min($i, 2)]
+    if ($i -eq 3) { $luogo = (Read-Host 'Nome del luogo (lettere e numeri)').Trim().ToUpper(); if ($luogo -eq '') { return 1 } }
+    return (Esegui-Script 'RICOSTRUISCI_DA_GITHUB.ps1' @('-Luogo', $luogo))
+}
 function Az-Hash($azione) {
     # impronta del progetto (95_HASH\HASH_RUST.ps1): Genera = a casa (originale); Verifica = su un PC ospite, confronta con HASH_RUST_CASA.txt
     $luogo = 'CASA'
@@ -410,20 +424,24 @@ function Menu-Salva {
     # sottomenu SALVA CARTELLE: T tutti, Spazio seleziona, G salva le selezionate, Invio/ESC torna al principale
     $cart = @(Get-ChildItem -LiteralPath $Radice -Directory | Where-Object { $_.Name -match '^\d\d_' -and $_.Name -ne '98_TARGET' } | Sort-Object Name | ForEach-Object { $_.Name })
     $cart += 'BAT'
+    # database Access dei micro (cartelle MDB): salvataggio separato, solo quando si sceglie (97_REGOLE\ACCESS.md)
+    $cart += @(Get-ChildItem -LiteralPath $Radice -Directory | Where-Object { $_.Name -match '^\d\d_' -and $_.Name -ne '98_TARGET' } |
+        ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Directory -Recurse -Filter 'MDB' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\target\\' } } |
+        ForEach-Object { $_.FullName.Substring($Radice.Length).TrimStart('\') } | Sort-Object)
     $marc = @{}; $cur = 0; $msg = ''
     while ($true) {
         Pulisci
         Write-Host '  SALVA CARTELLE  |  salvataggi per crate in SALVATAGGI  ' -ForegroundColor Black -BackgroundColor Yellow
         Write-Host ('  ' + (Join-Path $Radice 'SALVATAGGI')) -ForegroundColor Cyan
         Write-Host ''
-        Write-Host '  [T] TUTTI: ogni cartella 01-99 una per una e la radice (file liberi, .git, ACCESS)' -ForegroundColor Yellow
-        Write-Host '  [U] tutto il progetto in un solo archivio      [R] solo la radice (cartelle e file liberi)'
+        Write-Host '  [T] TUTTI: ogni cartella 01-99 una per una e la radice (le cartelle MDB no: si spuntano a parte)' -ForegroundColor Yellow
+        Write-Host '  [U] tutto il progetto in un archivio (no MDB)  [R] solo la radice (cartelle e file liberi)'
         Write-Host '  [C] console del bat (scegli tu)                [V] apri SALVATAGGI   [L] ultimo log'
         Write-Host ''
         Write-Host '  -- SELEZIONE (Spazio spunta, G salva le spuntate, X toglie le spunte) --' -ForegroundColor DarkYellow
         for ($i = 0; $i -lt $cart.Count; $i++) {
             $m = '[ ]'; if ($marc.ContainsKey($cart[$i])) { $m = '[x]' }
-            $riga = ('{0} {1,-18} ultimo salvataggio: {2}' -f $m, $cart[$i], (Ultimo-Salvataggio $cart[$i]))
+            $riga = ('{0} {1,-26} ultimo salvataggio: {2}' -f $m, $cart[$i], (Ultimo-Salvataggio $cart[$i]))
             if ($i -eq $cur) { Write-Host ('> ' + $riga.PadRight(76)) -ForegroundColor Black -BackgroundColor White } else { Write-Host ('  ' + $riga) }
         }
         Write-Host ''
@@ -446,7 +464,7 @@ function Menu-Salva {
             switch -CaseSensitive -Regex ($k.Char.ToUpper()) {
                 '^T$' { $azione = { Az-Hash 'Genera' | Out-Null; Az-Salva 'A' 'tutte le cartelle e la radice' }; $testo = 'SALVA TUTTI' }
                 '^U$' { $azione = { Az-Salva 'TUTTO' 'tutto il progetto in un solo archivio' }; $testo = 'SALVA TUTTO in un archivio' }
-                '^R$' { $azione = { Az-Salva 'RADICE' 'la radice (file liberi, .git, .cargo, BAT, cartella ACCESS)' }; $testo = 'SALVA RADICE' }
+                '^R$' { $azione = { Az-Salva 'RADICE' 'la radice (file liberi, .git, .cargo, BAT)' }; $testo = 'SALVA RADICE' }
                 '^C$' { $azione = { Az-SalvaConsole }; $testo = 'Console salva cartelle' }
                 '^V$' { $azione = { Start-Process explorer.exe (Join-Path $Radice 'SALVATAGGI'); 0 }; $testo = 'Apri SALVATAGGI' }
                 '^L$' { $azione = { Az-UltimoLog }; $testo = 'Ultimo log di salvataggio' }
@@ -465,14 +483,15 @@ function Voci-Radice {
     $v = New-Object System.Collections.Generic.List[object]
     $v.Add((Sep 'AZIONI RAPIDE (una lettera)'))
     $v.Add((Voce 'M' 'AVVIO MASTER PLAN: lo aggiorna se serve e lo apre nel browser' { Az-MasterPlan '' $false }))
+    $v.Add((Voce 'Z' 'RICOSTRUZIONE DA GITHUB: crea o completa C:\CASA\RUST_PROJECT_NUOVA (la copia in uso non si tocca); chiede SI' { Az-Ricostruisci }))
     $v.Add((Sep 'MENU (lettera o frecce + Invio)'))
     $v.Add((Macro 'P' 'MASTER PLAN: altre voci, rigenerazione forzata, specifiche del navigatore'))
     $v.Add((Macro 'R' 'RUST: avvia il master in DEBUG (controllo errori) o in RELEASE (versione definitiva)'))
     $v.Add((Macro 'C' 'COLLAUDO E CONTROLLI: fmt, clippy, test e controllo livelli'))
     $v.Add((Macro 'K' 'CATALOGO E MICRO: catalogo dei codici, raccordi, nuovo micro'))
     $v.Add((Macro 'S' 'SALVATAGGI: salva cartelle, apri SALVATAGGI'))
-    $v.Add((Macro 'G' 'CLAUDE E AMBIENTE: Claude, profili, log, ricostruzione'))
-    $v.Add((Macro 'H' 'GIT: SALVA un progetto (con i suoi micro) o T = tutti, pull, stato, repository su GitHub'))
+    $v.Add((Macro 'G' 'CLAUDE E AMBIENTE: Claude, profili, log, finestra ATTIVITA'))
+    $v.Add((Macro 'H' 'GIT: SALVA = commit + push di un progetto (con i suoi micro) o T = tutti, pull, report, GitHub'))
     $v.Add((Macro 'T' 'SUBLIME TEXT: riordina gli appunti personali (sezione IDEE), apri in Sublime'))
     $v.Add(([pscustomobject]@{ Tipo = 'livelli'; Chiave = 'L'; Testo = 'LIVELLI E CARTELLE: naviga 01, 02, 03... e i loro micro'; Path = ''; Blocco = $null }))
     $v.Add((Sep 'USCITA'))
@@ -519,8 +538,8 @@ function Voci-Macro($chiave) {
             $v.Add((Voce '2' 'Apri la cartella SALVATAGGI' { Start-Process explorer.exe (Join-Path $Radice 'SALVATAGGI'); 0 }))
         }
         'H' {
-            $v.Add((Sep 'GIT: SALVARE IL LAVORO (un progetto con i suoi micro, oppure T = tutti)'))
-            $v.Add((Voce '1' 'SALVA SU GIT: scegli il progetto (elenco con lo stato), messaggio, commit; poi push solo se scrivi SI' { Az-GitRep 'Salva' }))
+            $v.Add((Sep 'GIT: SALVARE IL LAVORO - il commit attiva anche il push (con SI); micro compresi'))
+            $v.Add((Voce '1' 'SALVA SU GIT = COMMIT + PUSH (T = collettivo, oppure un progetto con i suoi micro): messaggio, commit, poi push con SI' { Az-GitRep 'Salva' }))
             $v.Add((Voce '2' 'PULL: di un progetto o T = tutti; solo --ff-only e solo senza commit da inviare' { Az-GitRep 'Pull' }))
             $v.Add((Voce '3' 'STATO in dettaglio: i file modificati di ogni repository (sola lettura)' { Az-GitTutte }))
             $v.Add((Sep 'REPORT: cosa e'' stato salvato (dal piu recente; COLLETTIVO = piu repository insieme)'))
@@ -547,8 +566,7 @@ function Voci-Macro($chiave) {
             $v.Add((Voce '2' 'Aggiorna i profili di Windows Terminal' { if (Chiedi-SI 'Aggiorno settings.json di Windows Terminal (con backup).') { Esegui-Script 'AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1' @() } else { 1 } }))
             $v.Add((Voce '3' 'Stato di git della sola radice RUST_PROJECT (tutte le repository: menu H, voce 3)' { Az-Git }))
             $v.Add((Voce '4' 'Apri la cartella dei log' { Start-Process explorer.exe (Join-Path $Radice 'LOG'); 0 }))
-            $v.Add((Voce '5' 'Ricostruzione del progetto da GitHub' { Az-NonCostruita 'Ricostruzione da GitHub' 'Da sviluppare: clone del repository, copia di cio'' che git non ha da SALVATAGGI, cargo check.' }))
-            $v.Add((Voce '6' 'ATTIVITA DI CLAUDE: apre a destra la finestra con stato, orologio e ultime attivita (si apre da sola all''avvio di Claude)' { Esegui-Script 'ATTIVITA_CLAUDE.ps1' @('-Apri') }))
+            $v.Add((Voce '5' 'ATTIVITA DI CLAUDE: apre a destra la finestra con stato, orologio e ultime attivita (si apre da sola all''avvio di Claude)' { Esegui-Script 'ATTIVITA_CLAUDE.ps1' @('-Apri') }))
         }
     }
     $v.Add((Sep 'USCITA'))

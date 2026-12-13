@@ -43,10 +43,10 @@ Per i livelli 96-99 il nome può avere da 3 a 6 lettere. I livelli `10`-`95` res
 | `SALVATAGGI` | salvataggio delle cartelle (crate) con data progressiva: `SALVATAGGI\<NOME>_Backup\<NOME>_Backup_<AAAA_MM_GG>\` (su git solo vuota) |
 | `BAT` | i bat e gli script di servizio al progetto principale |
 | `LOG` | i log dei bat del progetto principale (su git solo vuota) |
-| `ACCESS` | i progetti Access da costruire (su git solo vuota; i `.mdb` solo nei salvataggi locali) |
+| `ACCESS` | **superata** (2026-12-13): il database Access di un micro sta nella sua cartella `MDB` (`97_REGOLE\ACCESS.md`); si manda nel cestino a mano |
 
 ## Regole d'oro
-1. **Identità = (livello, codice).** Codici di 4 caratteri, unici dentro il macro. I nomi di tabelle e oggetti Access sono `P<NN>_<MICRO>_TB<NN>_...` (`97_REGOLE\NOMI.md`).
+1. **Identità = (livello, codice).** Codici di 3 o 4 caratteri, unici dentro il macro. I nomi di tabelle e oggetti Access sono `P<NN>_<MICRO>_TB<NN>_...` (`97_REGOLE\NOMI.md`).
 2. **Dipendenze dall'alto verso il basso**: macro → micro → sotto-micro → `02_BASE`. Un macro non usa un altro macro; ciò che serve a due sale in `02_BASE` (`97_REGOLE\DIPENDENZE.md`, R2).
 3. **Un proprietario per oggetto.** Le copie non si modificano: si corregge nel proprietario.
 4. **Il codice non si copia**: si usa come dipendenza del workspace. Il cliente riceve un master con le feature scelte (`97_REGOLE\PROCESSO.md`).
@@ -88,4 +88,4 @@ Costruiti anche: crate `base_log`, `base_config`, `base_db` (trait, senza motore
 **Non ancora costruiti:** feature del master di consegna (F8), navigatore completo (F9), micro pilota (F7), **il push delle repository separate** (decisione D3: una per ogni macro e micro, `RUST_<NN>_<COD>`, piu' la radice `RUST_PROJECT` e i servizi `RUST_01_MASTER_PLAN`, `RUST_03_CODICI`, `RUST_99_MASTER`, `RUST_95_HASH`; `97_REGOLE\PROCESSO.md`, sezione Git; commit locali fatti, push solo con `SI`; strumento `BAT\GIT_REPOSITORY.ps1`). `MSYS_COMANDI.txt` nella radice e' del vecchio progetto Access e **non funziona** qui; il navigatore si avvia con `NAVIGATORE_RUST.bat`.
 
 ## Decisioni ancora aperte (piano, sezione 11)
-D2 motore dati, D5 consegna eseguibile o sorgente, D6 interfaccia, D7 prefisso `P`, D8 HTML versionato o no; codici da confermare: `COND`, `LOTT`, `BILA`, `IMUU`, `SPES`. Finché non sono decise, si segue la raccomandazione del piano e si dice che è provvisoria.
+D2 motore dati **decisa** il 2026-12-13: SQLite, un database per micro (`97_REGOLE\SQLITE.md`). Restano: D5 consegna eseguibile o sorgente, D6 interfaccia, D7 prefisso `P`, D8 HTML versionato o no; codici da confermare: `COND`, `LOTT`, `BILA`, `SPES` (`IMU` deciso il 2026-12-13). Finché non sono decise, si segue la raccomandazione del piano e si dice che è provvisoria.

@@ -13,8 +13,8 @@ Ingresso unico: `NAVIGATORE_RUST.bat` nella cartella madre. Conferma `SI`: disat
 | `C` | COLLAUDO E CONTROLLI: fmt, clippy, test e controllo livelli |
 | `K` | CATALOGO E MICRO: catalogo dei codici, raccordi, nuovo micro |
 | `S` | SALVATAGGI: salva cartelle, apri SALVATAGGI |
-| `G` | CLAUDE E AMBIENTE: Claude, profili, log, ricostruzione |
-| `H` | GIT: SALVA un progetto (con i suoi micro) o T = tutti, pull, stato, repository su GitHub |
+| `G` | CLAUDE E AMBIENTE: Claude, profili, log, finestra ATTIVITA |
+| `H` | GIT: SALVA = commit + push di un progetto (con i suoi micro) o T = tutti, pull, report, GitHub |
 | `T` | SUBLIME TEXT: riordina gli appunti personali (sezione IDEE), apri in Sublime |
 | `L` | LIVELLI E CARTELLE: naviga 01, 02, 03... e i loro micro |
 | `Q` | ESCI dal navigatore |
@@ -26,6 +26,7 @@ La colonna **Voce** dice dove si trova: `R 1` = menu `R`, voce 1; `rapida M` = a
 | Voce | Cosa fa | Quando compare | File | Programmi | SI | Log |
 |---|---|---|---|---|---|---|
 | `rapida M` | AVVIO MASTER PLAN: lo aggiorna se serve e lo apre nel browser | sempre | `01_MASTER_PLAN\genera_master_plan.py` | python, browser | - | - |
+| `rapida Z` | RICOSTRUZIONE DA GITHUB: crea o completa C:\CASA\RUST_PROJECT_NUOVA (la copia in uso non si tocca); chiede SI | sempre | `BAT\RICOSTRUISCI_DA_GITHUB.ps1` | - | - | - |
 | `P 1` | Avvia il master plan: lo aggiorna se serve e lo apre nel browser | sempre | `01_MASTER_PLAN\genera_master_plan.py` | python, browser | - | - |
 | `P 2` | Rigenera il master plan (forzato, dopo modifiche a TODO, DONE, regole, catalogo) e aprilo | sempre | `01_MASTER_PLAN\genera_master_plan.py` | python, browser | - | - |
 | `P 3` | Apri la pagina NAVIGATORE (specifiche dei menu) | sempre | `01_MASTER_PLAN\genera_master_plan.py` | python, browser | - | - |
@@ -50,9 +51,8 @@ La colonna **Voce** dice dove si trova: `R 1` = menu `R`, voce 1; `rapida M` = a
 | `G 2` | Aggiorna i profili di Windows Terminal | sempre | `BAT\AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1` | - | sì | - |
 | `G 3` | Stato di git della sola radice RUST_PROJECT (tutte le repository: menu H, voce 3) | sempre | - | - | - | - |
 | `G 4` | Apri la cartella dei log | sempre | - | Esplora risorse | - | - |
-| `G 5` | Ricostruzione del progetto da GitHub | sempre | - | - | - | - |
-| `G 6` | ATTIVITA DI CLAUDE: apre a destra la finestra con stato, orologio e ultime attivita (si apre da sola all'avvio di Claude) | sempre | `BAT\ATTIVITA_CLAUDE.ps1` | - | - | - |
-| `H 1` | SALVA SU GIT: scegli il progetto (elenco con lo stato), messaggio, commit; poi push solo se scrivi SI | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
+| `G 5` | ATTIVITA DI CLAUDE: apre a destra la finestra con stato, orologio e ultime attivita (si apre da sola all'avvio di Claude) | sempre | `BAT\ATTIVITA_CLAUDE.ps1` | - | - | - |
+| `H 1` | SALVA SU GIT = COMMIT + PUSH (T = collettivo, oppure un progetto con i suoi micro): messaggio, commit, poi push con SI | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
 | `H 2` | PULL: di un progetto o T = tutti; solo --ff-only e solo senza commit da inviare | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
 | `H 3` | STATO in dettaglio: i file modificati di ogni repository (sola lettura) | sempre | - | git | - | - |
 | `H 4` | REPORT COMMIT: i salvataggi, collettivi e singoli, con le repository e i codici dei commit | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
@@ -66,8 +66,8 @@ La colonna **Voce** dice dove si trova: `R 1` = menu `R`, voce 1; `rapida M` = a
 | `T 1` | RIORDINA le idee: rinumera argomenti (##) e idee (###), sposta le idee fuori argomento in DA SMISTARE; il resto del file non cambia | sempre | `BAT\RIORDINA_APPUNTI.ps1` | - | sì | - |
 | `T 2` | PROVA del riordino: mostra cosa cambierebbe, senza scrivere il file (risultato nel log LOG\APPUNTI) | sempre | `BAT\RIORDINA_APPUNTI.ps1` | - | sì | `LOG\APPUNTI` |
 | `T 3` | Apri README_APPUNTI_PERSONALI.md in Sublime Text | sempre | - | - | - | - |
-| `S 1 > T` | TUTTI: ogni cartella 01-99 una per una e la radice (file liberi, .git, ACCESS) | sempre | `95_HASH\HASH_RUST.ps1`, `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` | - | sì | - |
-| `S 1 > U` | tutto il progetto in un solo archivio | sempre | `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` | - | sì | - |
+| `S 1 > T` | TUTTI: ogni cartella 01-99 una per una e la radice (le cartelle MDB no: si spuntano a parte) | sempre | `95_HASH\HASH_RUST.ps1`, `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` | - | sì | - |
+| `S 1 > U` | tutto il progetto in un archivio (no MDB) | sempre | `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` | - | sì | - |
 | `S 1 > R` | solo la radice (cartelle e file liberi) | sempre | `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` | - | sì | - |
 | `S 1 > C` | console del bat (scegli tu) | sempre | `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` | - | - | - |
 | `S 1 > V` | apri SALVATAGGI | sempre | - | Esplora risorse | - | - |

@@ -1,6 +1,9 @@
 ﻿<#
  CREA_CATALOGO_MDB.ps1 - crea 03_CODICI\03_CODICI.mdb dallo schema (03_CODICI\CODICI_SCHEMA.md),
  importa CODICI.csv e verifica che csv e .mdb coincidano.
+ - Albero master-detail per nome di cartella (richiesta dell'utente, 2026-12-13): in CODICI i campi NomeCartella (04_CASA, 04_AUTO, ...)
+   e CartellaPadre (vuoto per i macro), ricavati dalla colonna Cartella, con la relazione CartellaPadre -> NomeCartella e il
+   sottofoglio dati di CODICI su se stesso; la query PROGETTI mostra solo i macro e si apre con il + nei micro e nei sotto-micro.
  Uso:  powershell -NoProfile -ExecutionPolicy Bypass -File BAT\CREA_CATALOGO_MDB.ps1 [-Ricrea]
  - Usa DAO (DAO.DBEngine.120, ACE 64 bit). Il .mdb e' una vista di lavoro: la fonte in git e' CODICI.csv.
  - Se il .mdb esiste e non si passa -Ricrea: non tocca nulla (esito 1).
@@ -41,7 +44,15 @@ try {
         Move-Item -Path $Mdb -Destination $dest
         Log "vecchio .mdb spostato in $dest"
     }
-    $righe = @(Import-Csv -Path $Csv -Delimiter ';' -Encoding UTF8)
+    # prima i padri e poi i figli (la relazione CartellaPadre -> NomeCartella lo richiede); dentro lo stesso livello l'ordine del csv
+    $tutte = @(Import-Csv -Path $Csv -Delimiter ';' -Encoding UTF8)
+    $righe = @(foreach ($d in (@($tutte | ForEach-Object { [int]$_.Profondita }) | Sort-Object -Unique)) { $tutte | Where-Object { [int]$_.Profondita -eq $d } })
+    foreach ($r in $righe) {
+        # nomi di cartella secondo le regole (NN_CODICE): l'ultima parte della cartella e quella sopra
+        $parti = @($r.Cartella -split '\\')
+        $r | Add-Member -NotePropertyName NomeCartella -NotePropertyValue $parti[-1]
+        $r | Add-Member -NotePropertyName CartellaPadre -NotePropertyValue $(if ($parti.Count -gt 1) { $parti[-2] } else { '' })
+    }
     Log "righe nel csv: $($righe.Count)"
 
     Log 'passo 2: creazione del database (formato Jet 4.0, .mdb)'
@@ -51,10 +62,12 @@ try {
     $comuni = 'ID COUNTER CONSTRAINT {0} PRIMARY KEY'
     $coda   = ', ATTIVO BIT, DATA_INS DATETIME, DATA_MOD DATETIME, [NOTE] MEMO'
     $ddl = @(
-      ('CREATE TABLE CODICI (' + ($comuni -f 'PK_CODICI') + ', Codice TEXT(4) NOT NULL, Livello TEXT(2) NOT NULL, IdPadre TEXT(4), Profondita BYTE NOT NULL, NomeEsteso TEXT(100), Cartella TEXT(255), Crate TEXT(64), DatabaseAccess TEXT(100), Stato TEXT(20)' + $coda + ')'),
+      ('CREATE TABLE CODICI (' + ($comuni -f 'PK_CODICI') + ', NomeCartella TEXT(20) NOT NULL, CartellaPadre TEXT(20), Codice TEXT(4) NOT NULL, Livello TEXT(2) NOT NULL, IdPadre TEXT(4), Profondita BYTE NOT NULL, NomeEsteso TEXT(100), Cartella TEXT(255), Crate TEXT(64), DatabaseAccess TEXT(100), Stato TEXT(20)' + $coda + ')'),
       'CREATE UNIQUE INDEX UX_CODICI_LIVCOD ON CODICI (Livello, Codice)',
       'CREATE UNIQUE INDEX UX_CODICI_CRATE ON CODICI (Crate)',
-      # nessuna relazione sul padre: con IdPadre vuoto (macro) Access rifiuta la chiave composta; il padre si controlla in GENERA_RACCORDI.ps1
+      'CREATE UNIQUE INDEX UX_CODICI_CARTELLA ON CODICI (NomeCartella)',
+      # albero: il padre per nome di cartella (un campo solo: vuoto per i macro, Access lo accetta; la chiave composta Livello+IdPadre no)
+      'ALTER TABLE CODICI ADD CONSTRAINT FK_CODICI_PADRE FOREIGN KEY (CartellaPadre) REFERENCES CODICI (NomeCartella)',
       ('CREATE TABLE TABELLE (' + ($comuni -f 'PK_TABELLE') + ', Livello TEXT(2) NOT NULL, Codice TEXT(4) NOT NULL, NumTab BYTE NOT NULL, NomeCompleto TEXT(64) NOT NULL, Madre BIT' + $coda + ')'),
       'CREATE UNIQUE INDEX UX_TABELLE_LCN ON TABELLE (Livello, Codice, NumTab)',
       'CREATE UNIQUE INDEX UX_TABELLE_NOME ON TABELLE (NomeCompleto)',
@@ -83,14 +96,31 @@ try {
         $p  = $td.CreateProperty('Description', 10, $desc[$k])
         $td.Properties.Append($p)
     }
-    Log 'passo 2 terminato: 5 tabelle, indici unici e relazioni creati'
+    # sottofoglio dati: ogni riga di CODICI si apre con il + sui suoi figli (micro, sotto-micro), per nome di cartella
+    function Imposta-Proprieta($oggetto, $nome, $tipo, $valore) {
+        # una proprieta' DAO puo' esistere gia' (per esempio Description di una query): si imposta, altrimenti si aggiunge
+        $nomi = @($oggetto.Properties | ForEach-Object { $_.Name })
+        if ($nomi -contains $nome) { $pr = $oggetto.Properties.Item($nome); $pr.Value = $valore }
+        else { $oggetto.Properties.Append($oggetto.CreateProperty($nome, $tipo, $valore)) }
+    }
+    function Aggiungi-Sottofoglio($oggetto) {
+        Imposta-Proprieta $oggetto 'SubdatasheetName' 10 'Table.CODICI'
+        Imposta-Proprieta $oggetto 'LinkChildFields' 10 'CartellaPadre'
+        Imposta-Proprieta $oggetto 'LinkMasterFields' 10 'NomeCartella'
+    }
+    Aggiungi-Sottofoglio ($db.TableDefs.Item('CODICI'))
+    # query PROGETTI: solo i macro (senza padre), da cui si scende con il + nei micro
+    $qd = $db.CreateQueryDef('PROGETTI', 'SELECT NomeCartella, NomeEsteso, Codice, Livello, Cartella, Crate, Stato, DatabaseAccess, CartellaPadre FROM CODICI WHERE CartellaPadre IS NULL ORDER BY NomeCartella')
+    Aggiungi-Sottofoglio $qd
+    Imposta-Proprieta $qd 'Description' 10 ('Albero dei progetti: i macro; con il + si aprono i micro e i sotto-micro (per nome di cartella).')
+    Log 'passo 2 terminato: 5 tabelle, indici unici, relazioni, albero per cartella (relazione e sottofogli) e query PROGETTI creati'
 
     Log 'passo 3: importazione di CODICI.csv in CODICI'
     $ora = Get-Date
     $rs = $db.OpenRecordset('CODICI', 2)
     foreach ($r in $righe) {
         $rs.AddNew()
-        foreach ($c in 'Codice','Livello','IdPadre','NomeEsteso','Cartella','Crate','DatabaseAccess','Stato') {
+        foreach ($c in 'NomeCartella','CartellaPadre','Codice','Livello','IdPadre','NomeEsteso','Cartella','Crate','DatabaseAccess','Stato') {
             if ([string]::IsNullOrEmpty($r.$c)) { $rs.Fields.Item($c).Value = $null } else { $rs.Fields.Item($c).Value = [string]$r.$c }
         }
         $rs.Fields.Item('Profondita').Value = [byte]$r.Profondita
@@ -107,7 +137,7 @@ try {
     $n = 0; $diff = 0
     foreach ($r in $righe) {
         if ($rs.EOF) { Log "DIFFERENZA: nel mdb mancano righe dopo $($r.Codice)"; $diff++; break }
-        foreach ($c in 'Codice','Livello','IdPadre','Profondita','NomeEsteso','Cartella','Crate','DatabaseAccess','Stato') {
+        foreach ($c in 'NomeCartella','CartellaPadre','Codice','Livello','IdPadre','Profondita','NomeEsteso','Cartella','Crate','DatabaseAccess','Stato') {
             $v = $rs.Fields.Item($c).Value; if ($null -eq $v) { $v = '' }
             if ([string]$v -ne [string]$r.$c) { Log "DIFFERENZA riga $($r.Codice) campo ${c}: csv='$($r.$c)' mdb='$v'"; $diff++ }
         }
@@ -118,11 +148,20 @@ try {
     if ($extra) { Log 'DIFFERENZA: il mdb ha righe in piu (altre)'; $diff++ }
     if ($diff -gt 0) { Log "passo 4 terminato: ERRORE, $diff differenze"; Chiudi 2 'ERRORE' }
     Log "passo 4 terminato: OK, $n righe coincidono"
+
+    Log 'passo 5: verifica dell''albero (ogni padre esiste, la query PROGETTI elenca i macro)'
+    $rs = $db.OpenRecordset('SELECT COUNT(*) AS N FROM CODICI AS F LEFT JOIN CODICI AS P ON F.CartellaPadre = P.NomeCartella WHERE F.CartellaPadre IS NOT NULL AND P.NomeCartella IS NULL', 4)
+    $orfani = [int]$rs.Fields.Item('N').Value; $rs.Close()
+    if ($orfani -gt 0) { Log "passo 5 terminato: ERRORE, $orfani righe con un padre inesistente"; Chiudi 2 'ERRORE' }
+    $rs = $db.OpenRecordset('SELECT * FROM PROGETTI', 4); $macro = @()
+    while (-not $rs.EOF) { $macro += [string]$rs.Fields.Item('NomeCartella').Value; $rs.MoveNext() }
+    $rs.Close()
+    Log ("passo 5 terminato: OK, {0} progetti (macro): {1}" -f $macro.Count, ($macro -join ', '))
     $db.Close(); $db = $null
     Chiudi 0 'OK'
 }
 catch {
-    Log ("ERRORE: " + $_.Exception.Message)
+    Log ("ERRORE (riga {0}): {1}" -f $_.InvocationInfo.ScriptLineNumber, $_.Exception.Message)
     if ($db) { try { $db.Close() } catch {} }
     Chiudi 2 'ERRORE'
 }

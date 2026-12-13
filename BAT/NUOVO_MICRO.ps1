@@ -51,7 +51,7 @@ if ($cand.Count -eq 1) {
     if (([int]$r.Livello -lt 4 -or [int]$r.Livello -gt 9) -and [int]$r.Livello -ne 50 -and [int]$r.Livello -ne 96) { Errore "il livello $($r.Livello) non e' un progetto (04-09) ne' 50 ne' 96_LIB: non si crea un crate" }
 } else {
     if (-not $Livello -or -not $Padre -or -not $Nome) { Errore 'micro nuovo: servono -Livello, -Padre e -Nome' }
-    if ($Codice -notmatch '^[A-Z]{4}$|^(DF|TB|UT)\d\d$') { Errore "codice non valido: $Codice (4 lettere maiuscole, oppure DFnn/TBnn/UTnn)" }
+    if ($Codice -notmatch '^[A-Z]{3,4}$|^(DF|TB|UT)\d\d$') { Errore "codice non valido: $Codice (3 o 4 lettere maiuscole, oppure DFnn/TBnn/UTnn)" }
     if ($Livello -notmatch '^(0[4-9]|96)$') { Errore 'il livello deve essere 04-09 (progetti) oppure 96 (librerie)' }
     $p = @($righe | Where-Object { $_.Livello -eq $Livello -and $_.Codice -eq $Padre })
     if ($p.Count -ne 1) { Errore "padre $Padre non trovato nel livello $Livello" }

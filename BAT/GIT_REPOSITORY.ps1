@@ -92,7 +92,7 @@ function Blocco-Ignore($rep) {
     $r = New-Object System.Collections.Generic.List[string]
     $r.Add($INI)
     foreach ($f in $rep.Figli) { $r.Add('/' + $f + '/') }
-    if (-not $rep.Radice) { foreach ($x in '*.mdb', '*.accdb', '*.ldb', '*.laccdb', '**/MASTER_PLAN*.html', '*.sublime-workspace', 'target/', 'LOG/') { $r.Add($x) } }
+    if (-not $rep.Radice) { foreach ($x in 'MDB/', '*.mdb', '*.accdb', '*.ldb', '*.laccdb', '**/MASTER_PLAN*.html', '*.sublime-workspace', 'target/', 'LOG/') { $r.Add($x) } }
     $r.Add($FIN)
     return $r
 }
@@ -142,18 +142,39 @@ function Fai-Commit {
     }
 }
 function Fai-Push {   # mai --force; chiede sempre SI (salvo -SiPush nelle prove)
-    $da = @()
+    $da = @(); $mancanti = @(); $pr = $null
+    $env:GIT_TERMINAL_PROMPT = '0'   # nessuna richiesta di password a meta' controllo
     foreach ($rep in $selezione) {
         if (-not (Ha-Git $rep)) { Avviso "$($rep.Nome): nessuna repository: saltata"; continue }
         $o = G $rep.Dir @('remote', 'get-url', 'origin')
-        if ($o.Rc -ne 0) { Avviso "$($rep.Nome): nessun remote origin (eseguire Remote): saltata"; continue }
+        if ($o.Rc -ne 0) {
+            # micro o macro non ancora collegato: l'origin si collega da solo, con l'account di RUST_PROJECT (decisione dell'utente, 2026-12-13)
+            if ($null -eq $pr) { $pr = Proprietario-Radice }
+            $url = if ($UrlBase) { ($UrlBase.TrimEnd('/', '\') + '/' + $rep.Nome + '.git') } elseif ($pr) { 'https://github.com/{0}/{1}.git' -f $pr, $rep.Nome } else { '' }
+            if (-not $url) { Avviso "$($rep.Nome): nessun origin e account GitHub non trovato: saltata"; continue }
+            $a = G $rep.Dir @('remote', 'add', 'origin', $url)
+            if ($a.Rc -ne 0) { Errore "$($rep.Nome): origin non collegato: $($a.Out -join ' ')"; continue }
+            Log "$($rep.Nome): origin collegato da solo = $url"
+            $o = G $rep.Dir @('remote', 'get-url', 'origin')
+        }
         if ($o.Out[0] -notmatch ('[/\\:]' + [regex]::Escape($rep.Nome) + '(\.git)?/?$')) { Errore "$($rep.Nome): origin e' $($o.Out[0]) e non una repository $($rep.Nome): push rifiutato (si rischia di inviare nella repository sbagliata; correggere origin a mano)"; continue }
         $h = G $rep.Dir @('rev-parse', '--verify', '-q', 'HEAD')
         if ($h.Rc -ne 0) { Avviso "$($rep.Nome): nessun commit: saltata"; continue }
         $up = G $rep.Dir @('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}')
         $avanti = if ($up.Rc -eq 0) { [int](G $rep.Dir @('rev-list', '--count', '@{u}..HEAD')).Out[0] } else { [int](G $rep.Dir @('rev-list', '--count', 'HEAD')).Out[0] }
         if ($avanti -eq 0) { Log "$($rep.Nome): niente da inviare"; continue }
+        if ($up.Rc -ne 0) {
+            # primo invio: la repository deve esistere su GitHub (questo script non la crea)
+            $ls = G $rep.Dir @('ls-remote', 'origin')
+            if ($ls.Rc -ne 0) { $mancanti += $rep; continue }
+        }
         $da += [pscustomobject]@{ Rep = $rep; Avanti = $avanti; Nuovo = ($up.Rc -ne 0) }
+    }
+    if ($mancanti.Count -gt 0) {
+        # le repository da creare su GitHub: si elencano, il push delle altre continua
+        Avviso "$($mancanti.Count) repository con commit ma ancora da creare su GitHub (vuote, senza README): saltate nel push"
+        foreach ($m in $mancanti) { Log ("    {0,-16} bat: {1}\GIT_{2}_7_CREA_GITHUB.BAT" -f $m.Nome, $m.Rel, (Split-Path $m.Rel -Leaf).Substring(3)) }
+        Log '    dopo averle create: di nuovo SALVA (anche senza modifiche invia i commit che aspettano)'
     }
     if ($da.Count -eq 0) { Log 'niente da inviare'; $script:Avv++; return }
     Log 'da inviare:'

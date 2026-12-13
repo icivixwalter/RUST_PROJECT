@@ -7,8 +7,9 @@ REM  USO
 REM   SALVATAGGIO_LOCALE_7ZIP.BAT                 menu: scegli cosa salvare
 REM   SALVATAGGIO_LOCALE_7ZIP.BAT 02_BASE         un crate (anche solo "02")
 REM   SALVATAGGIO_LOCALE_7ZIP.BAT 04_CASA\04_AUTO   un micro annidato (archivio 04_AUTO_Backup...)
-REM   SALVATAGGIO_LOCALE_7ZIP.BAT RADICE          file liberi, .git, BAT, .cargo, cartella ACCESS
-REM   SALVATAGGIO_LOCALE_7ZIP.BAT TUTTO           tutto il progetto in un solo archivio
+REM   SALVATAGGIO_LOCALE_7ZIP.BAT RADICE          file liberi, .git, BAT, .cargo
+REM   SALVATAGGIO_LOCALE_7ZIP.BAT TUTTO           tutto il progetto in un solo archivio (senza le cartelle MDB)
+REM   SALVATAGGIO_LOCALE_7ZIP.BAT 04_CASA\04_SPES\MDB   i database Access di un micro (archivio 04_SPES_MDB_Backup...)
 REM   SALVATAGGIO_LOCALE_7ZIP.BAT A               tutti i crate uno per uno, piu' la radice
 REM   opzioni: NOPAUSE (niente pausa finale), NOOPEN (non apre il log)
 REM
@@ -20,6 +21,9 @@ REM   gli archivi dei giorni precedenti.
 REM   .zip e .GE614: all'avvio decodifica (.GE614 a .zip), alla fine cripta (.zip a .GE614).
 REM
 REM  COSA ESCLUDE: 98_TARGET, target, SALVATAGGI, LOG, BACKUP_*, *.ldb, *.laccdb
+REM  Le cartelle MDB (database Access di un macro o micro) hanno salvataggi loro, solo quando
+REM  si sceglie (database grandi: decisione dell'utente 2026-12-13, 97_REGOLE\ACCESS.md):
+REM  i salvataggi dei crate, TUTTO e A non le includono.
 REM  Il crate NN_XXXX contiene i suoi micro annidati. La radice contiene anche .git; ogni cartella con una repository propria porta con se' il suo .git.
 REM
 REM  LOG: LOG\SALVATAGGI_LOCALI\SALV_<NOME>_<data>_<ora>_LOG.txt, uno per esecuzione;
@@ -28,7 +32,7 @@ REM  CODICE DI USCITA: 0 OK, 1 OK con avvisi, 2 ERRORE
 REM ======================================================================================
 SETLOCAL DISABLEDELAYEDEXPANSION
 
-SET "VERSIONE=2026.12.12-b"
+SET "VERSIONE=2026.12.13-b"
 SET "ZIPEXE=C:\Program Files\7-Zip\7z.exe"
 SET "NOPAUSE=0"
 SET "NOOPEN=0"
@@ -45,6 +49,7 @@ IF NOT DEFINED SCELTA (
     EXIT /B 0
 )
 IF /I "%SCELTA%"=="A" GOTO :TUTTI
+IF /I "%SCELTA:~-4%"=="\MDB" GOTO :MDBSALVA
 
 REM --- risolvo NOME ---
 SET "NOME="
@@ -70,6 +75,17 @@ GOTO :PARTI2
 
 :PARTI
 SET "SRC=%NOME%"
+GOTO :PARTI2
+
+REM --- cartella MDB di un macro o micro (04_CASA\04_SPES\MDB): archivio 04_SPES_MDB ---
+:MDBSALVA
+SET "SRC=%SCELTA%"
+IF NOT EXIST "%RADICE%\%SRC%\" (
+    ECHO ERRORE: la cartella "%SRC%" non esiste.
+    EXIT /B 2
+)
+FOR %%F IN ("%SRC:~0,-4%") DO SET "NOME=%%~nxF_MDB"
+SET "ISMDB=1"
 
 :PARTI2
 
@@ -88,7 +104,8 @@ SET "LOGDIR=%RADICE%\LOG\SALVATAGGI_LOCALI"
 IF NOT EXIST "%LOGDIR%\" MKDIR "%LOGDIR%"
 SET "LOG=%LOGDIR%\SALV_%NOME%_%STAMP%_LOG.txt"
 SET "NAVLOG=%RADICE%\LOG\NAVIGATORE_LOG.txt"
-SET "ESCL=-x!98_TARGET\* -x!SALVATAGGI\* -x!LOG\* -xr!target -xr!BACKUP_* -xr!*.ldb -xr!*.laccdb"
+SET "ESCLM=-x!98_TARGET\* -x!SALVATAGGI\* -x!LOG\* -xr!target -xr!BACKUP_* -xr!*.ldb -xr!*.laccdb"
+SET "ESCL=%ESCLM% -xr!MDB"
 SET "AVVISI=0"
 SET "ERRORI=0"
 SET "PASSI_OK=0"
@@ -167,17 +184,21 @@ REM ---------------------------------------------------------------- passo 4
 CALL :STATO "passo 4: 7z u (incrementale)"
 PUSHD "%RADICE%"
 SET "RC7Z=0"
+REM il codice di 7-Zip si legge con CALL :MAXRC (dentro un blocco %ERRORLEVEL% sarebbe quello di prima)
 IF /I "%NOME%"=="TUTTO" (
     "%ZIPEXE%" u -tzip -r "%OUT%.zip" * %ESCL% >>"%LOG%" 2>&1
-    SET "RC7Z=%ERRORLEVEL%"
+    CALL :MAXRC
 ) ELSE IF /I "%NOME%"=="RADICE" (
     "%ZIPEXE%" u -tzip "%OUT%.zip" "*.*" -r- >>"%LOG%" 2>&1
-    SET "RC7Z=%ERRORLEVEL%"
-    "%ZIPEXE%" u -tzip "%OUT%.zip" .git .cargo BAT ACCESS %ESCL% >>"%LOG%" 2>&1
+    CALL :MAXRC
+    "%ZIPEXE%" u -tzip "%OUT%.zip" .git .cargo BAT %ESCL% >>"%LOG%" 2>&1
+    CALL :MAXRC
+) ELSE IF DEFINED ISMDB (
+    "%ZIPEXE%" u -tzip "%OUT%.zip" "%SRC%" %ESCLM% >>"%LOG%" 2>&1
     CALL :MAXRC
 ) ELSE (
     "%ZIPEXE%" u -tzip "%OUT%.zip" "%SRC%" %ESCL% >>"%LOG%" 2>&1
-    SET "RC7Z=%ERRORLEVEL%"
+    CALL :MAXRC
 )
 POPD
 IF %RC7Z% GEQ 2 (
@@ -271,7 +292,7 @@ EXIT /B 0
 :ISCRATE
 SETLOCAL ENABLEDELAYEDEXPANSION
 SET "X=%~1"
-SET "ESCL2=;98_TARGET;ACCESS;"
+SET "ESCL2=;98_TARGET;"
 IF /I NOT "!ESCL2:;%X%;=!"=="!ESCL2!" (
     ENDLOCAL & EXIT /B 1
 )
@@ -282,8 +303,8 @@ SETLOCAL ENABLEDELAYEDEXPANSION
 SET "N=0"
 ECHO.
 ECHO ======== SALVATAGGIO LOCALE: scegli cosa salvare ========
-ECHO   [T] tutto il progetto, un solo archivio
-ECHO   [R] radice: file liberi, .git, BAT, .cargo, cartella ACCESS
+ECHO   [T] tutto il progetto, un solo archivio (senza le cartelle MDB)
+ECHO   [R] radice: file liberi, .git, BAT, .cargo
 ECHO   [A] tutti i crate uno per uno, piu' la radice
 FOR /D %%D IN ("%RADICE%\??_*") DO (
     SET "NM=%%~nxD"
@@ -292,6 +313,14 @@ FOR /D %%D IN ("%RADICE%\??_*") DO (
         SET /A N+=1
         SET "C!N!=!NM!"
         ECHO   [!N!] !NM!
+    )
+)
+REM cartelle MDB dei macro, dei micro e dei sotto-micro
+FOR /D %%A IN ("%RADICE%\??_*") DO (
+    IF EXIST "%%A\MDB\" CALL :MDBVOCE "%%~nxA\MDB"
+    FOR /D %%B IN ("%%A\??_*") DO (
+        IF EXIST "%%B\MDB\" CALL :MDBVOCE "%%~nxA\%%~nxB\MDB"
+        FOR /D %%C IN ("%%B\??_*") DO IF EXIST "%%C\MDB\" CALL :MDBVOCE "%%~nxA\%%~nxB\%%~nxC\MDB"
     )
 )
 ECHO   [0] esci
@@ -303,6 +332,12 @@ IF /I "!R!"=="R" SET "SEL=RADICE"
 IF /I "!R!"=="A" SET "SEL=A"
 IF NOT DEFINED SEL IF DEFINED C%R% SET "SEL=!C%R%!"
 ENDLOCAL & SET "SCELTA=%SEL%"
+EXIT /B 0
+
+:MDBVOCE
+SET /A N+=1
+SET "C!N!=%~1"
+ECHO   [!N!] %~1   ^(database Access^)
 EXIT /B 0
 
 :LOG

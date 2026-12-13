@@ -67,7 +67,7 @@ Cartelle libere (senza numero: servizi del progetto principale, non livelli):
 | `SALVATAGGI` | salvataggio delle cartelle (crate) con data progressiva, non su git |
 | `BAT` | bat e script di servizio al progetto principale (salvataggio locale, navigatore, profili, master plan) |
 | `LOG` | log dei bat del progetto principale (non vanno su git) |
-| `ACCESS` | i progetti Access che saranno costruiti per i vari progetti (non su git: solo salvataggi locali) |
+| `ACCESS` | superata: il database Access di ogni micro sta nella sua cartella `MDB` (non su git, salvataggi separati) |
 
 Salvataggi per crate: `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` (senza parametri mostra un menu; anche dal navigatore) salva un crate o un micro alla volta in `SALVATAGGI\<crate>_Backup\<crate>_Backup_<AAAA_MM_GG>\` (esempio `SALVATAGGI\02_BASE_Backup\02_BASE_Backup_2026_12_12\`). Scelte speciali: `RADICE` (file liberi, `.git`, `BAT`, archivio Access), `TUTTO` (un solo archivio), `A` (tutti i crate uno per uno). `98_TARGET`, `SALVATAGGI` e `LOG` non si salvano.
 
@@ -113,7 +113,7 @@ RUST_PROJECT\
 │  │  ├─ 04_ASSI\                             assicurazioni auto [file standard]
 │  │  ├─ 04_BOLL\                             bolli auto [file standard]
 │  │  └─ 04_LIBR\                             libretti auto [file standard]
-│  ├─ 04_IMUU\                                IMU (codice da confermare) [file standard]
+│  ├─ 04_IMU\                                 IMU (codice deciso il 2026-12-13) [file standard]
 │  ├─ 04_SPES\                                spese generali (codice da confermare) [file standard]
 │  └─ 04_TARI\                                TARI [file standard]
 ├─ 05_COND\                                   condominio multigestione [file standard]
@@ -141,7 +141,7 @@ RUST_PROJECT\
 ├─ AA_ARCHIVIO_ACCESS\
 │  ├─ 08_BAT_ACCESS\
 │  └─ MSYS_ACCESS_2026-12-12\
-├─ ACCESS\                                    progetti Access (fuori da git, solo salvataggi locali)
+├─ ACCESS\                                    superata: i database stanno in <micro>\MDB\
 ├─ BAT\                                       bat e script di servizio (fuori livello)
 │  ├─ AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1    crea i profili di Windows Terminal dal disco
 │  ├─ CREA_CATALOGO_MDB.ps1                   crea 03_CODICI.mdb dal csv e lo verifica
@@ -176,7 +176,7 @@ Nella radice ci sono anche i file del vecchio progetto Access (`MSYS_COMANDI.txt
 │  ├─ 04_ASSI      assicurazioni auto
 │  ├─ 04_BOLL      bolli auto
 │  └─ 04_LIBR      libretti auto
-├─ 04_IMUU       gestione spese IMU                       (codice da confermare)
+├─ 04_IMU        gestione spese IMU                       (codice deciso il 2026-12-13)
 ├─ 04_SPES       spese generali: enel, gas, acqua, condominio   (codice da confermare)
 └─ 04_TARI       gestione spese TARI
 

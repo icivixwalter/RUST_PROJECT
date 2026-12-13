@@ -1,5 +1,6 @@
-# LOG: cartella di servizio. Su GitHub va vuota (solo questo file e LEGGIMI.md),
-# il contenuto si popola in locale su ogni PC (97_REGOLE\PROCESSO.md, sezione Git)
+# LOG: cartella di servizio, solo locale (decisione dell'utente, 2026-12-13).
+# Contiene i log dei bat, degli script e del navigatore di questo PC (casa o ufficio): restano sul PC che li scrive.
+# NON vanno mai su GitHub. Su GitHub va SOLO questo file, che fa esistere la cartella dopo il download.
+# Regola: 97_REGOLE\PROCESSO.md, sezione Git.
 *
 !.gitignore
-!LEGGIMI.md

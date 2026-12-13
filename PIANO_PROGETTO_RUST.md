@@ -59,7 +59,7 @@ C:\CASA\RUST_PROJECT\
 │   ├─ CLAUDE.md TODO.md DONE.md README_CASA.MD  CODICI_CASA.MD
 │   ├─ 04_AUTO\               micro (crate casa_auto), con i suoi 5 file + CODICI_AUTO.MD
 │   │   ├─ 04_ASSI\  04_BOLL\  04_LIBR\     sotto-micro annidati (crate casa_auto_assi, ...)
-│   ├─ 04_IMUU\   04_SPES\   04_TARI\
+│   ├─ 04_IMU\    04_SPES\   04_TARI\
 ├─ 05_COND\   06_LLPP\   07_PRES\   08_LOTT\   09_ALTR\    stessa forma (06_MANU, 06_PATR, ...)
 ├─ 96_LIB\                    librerie di servizio (era 07_DLL e DF14): wrapper di librerie esterne e DLL
 ├─ BAT\                      (fuori livello) navigatore e script di servizio (solo Rust/PowerShell)
@@ -107,7 +107,7 @@ Il nome dice sempre **macroprogetto, microprogetto e oggetto**. Il codice del ma
 
 | Liv. | Macro | Significato | Micro (4 lettere) |
 |---|---|---|---|
-| 04 | `CASA` | spese di casa | `AUTO` (con `ASSI`, `BOLL`, `LIBR` annidati), `IMUU`*, `SPES`*, `TARI` |
+| 04 | `CASA` | spese di casa | `AUTO` (con `ASSI`, `BOLL`, `LIBR` annidati), `IMU`, `SPES`*, `TARI` |
 | 02 | `BASE` | livello comune: librerie e definizioni condivise tra macro | `DF01` (es. province, tipi), `base_*` |
 | 05 | `COND`* (era CDM) | condominio multigestione | `ANAG` anagrafica, `BILA`* bilancio, `MILL` millesimi, `DF01` codici dei condomini gestiti |
 | 06 | `LLPP` | lavori pubblici | `MANU`, `PATR` (da costruire) |
@@ -286,8 +286,8 @@ Non si passa alla fase successiva senza l'uscita verificabile della precedente. 
 
 ## 11. Decisioni da prendere
 
-1. ~~D1 codici~~ **decisa il 2026-12-12**: tutto a 4 lettere più livello (sez. 4). Resta da confermare `COND`, `LOTT`, `IMUU`, `SPES`. Decisa anche la regola dei nomi (4.1): `P<NN>_<MICR>_TB<NN>_...`, cartelle `04_AUTO` annidate, catalogo `03_CODICI`.
-2. **D2** dati: SQLite con trait (raccomandato) o Access/ODBC da subito? Lo scanner degli oggetti usa comunque DAO (sez. 9).
+1. ~~D1 codici~~ **decisa il 2026-12-12**: tutto a 4 lettere più livello (sez. 4); **rivista il 2026-12-13: 3 o 4 lettere** (decisione dell'utente, `IMUU` diventa `IMU`; regola in `97_REGOLE\NOMI.md`). Resta da confermare `COND`, `LOTT`, `SPES` (`IMU` deciso il 2026-12-13). Decisa anche la regola dei nomi (4.1): `P<NN>_<MICR>_TB<NN>_...`, cartelle `04_AUTO` annidate, catalogo `03_CODICI`.
+2. ~~**D2** dati~~ **decisa il 2026-12-13: SQLite**, un database per micro progetto, dati in una repository privata, Access proprietario finché il micro Rust non è completo e un solo scrittore per micro (`97_REGOLE\SQLITE.md`, `ACCESS.md`). Lo scanner degli oggetti usa comunque DAO (sez. 9).
 3. ~~D3 repository~~ **decisa il 2026-12-12**: una repository per ogni macro e micro, piu' `RUST_PROJECT` per la radice (sez. 8).
 4. **D4** `BAT`: archiviare i bat Access e ripartire con un `BAT` Rust, oppure adattarli uno a uno?
 5. **D5** ai clienti si consegna l'eseguibile, il sorgente, o dipende dal cliente?

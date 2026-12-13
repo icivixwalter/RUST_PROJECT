@@ -10,6 +10,15 @@ Valgono per i database Access (`.mdb`) che accompagnano i crate. Lo schema dei n
 - Le tabelle collegate hanno nel front-end lo stesso nome che hanno nel back-end.
 - Campi: `ID` chiave primaria, indice unico sulla chiave di business, e `ATTIVO`, `DATA_INS`, `DATA_MOD`, `NOTE` (modello di TB12). Niente campi usati come separatori (`PK____`, `EX____`).
 
+## Il database Access sta nel suo micro: cartella `MDB` (decisioni dell'utente, 2026-12-13)
+- **Un micro, un posto:** il database Access di un micro sta in `<cartella del micro>\MDB\` (per esempio `04_CASA\04_SPES\MDB\`); un database che serve tutto un macro sta in `<macro>\MDB\`. La cartella `MDB` distingue Access da Rust: nel micro, Rust sta nelle sue cartelle (`src\`, ...), Access in `MDB\`. Ogni micro è indipendente.
+- La cartella **`ACCESS` della radice è superata** (decisione dell'utente, 2026-12-13): non si usa più; si manda nel cestino a mano (regola d'oro 7). Niente registro a parte: dove sta il database di un micro lo dice la colonna `DatabaseAccess` del catalogo (`03_CODICI\CODICI_SCHEMA.md`).
+- **Nome del file:** `<NN>_<MICR>_<NOME>.mdb` (`NOMI.md`), per esempio `04_SPES_GE_CASA.mdb`.
+- **Copia, non spostamento:** i progetti Access sparsi in `C:\CASA` si copiano nel micro; l'originale resta dov'è finché la copia non funziona, poi va in `SALVATAGGI` a mano (un solo proprietario, regola d'oro 3). Le correzioni (per esempio a 64 bit: `Declare PtrSafe`, `LongPtr`) si fanno sulla copia.
+- **Mai su GitHub:** il blocco generato del `.gitignore` di ogni repository esclude la cartella `MDB/` e i file `*.mdb`, `*.accdb`, `*.ldb`, `*.laccdb` (`BAT\GIT_REPOSITORY.ps1`, azione `Inizializza`).
+- **Salvataggi separati:** le cartelle `MDB` non entrano nei salvataggi dei crate, di `TUTTO` e di `A`; ognuna si salva da sola, solo quando si sceglie (`PROCESSO.md`, Salvataggi locali): i database grandi non gonfiano ogni archivio.
+- **Dati verso SQLite:** si sincronizzano micro per micro nel database SQLite del micro (`SQLITE.md`). Access è il proprietario dei dati finché il micro Rust non è completo; poi il `.mdb` resta in `MDB\` come backup e laboratorio (oggetti di prova con prefisso `ZZ_`).
+
 ## Nomi e versioni
 - Nessun separatore decorativo (`}---@`, `{@@}`), nessuna data o `_OLD` nel nome di un oggetto in uso: le versioni stanno in git.
 - Oggetti di prova con prefisso `ZZ_`, mai nella versione consegnata.

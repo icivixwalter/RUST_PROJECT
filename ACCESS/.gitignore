@@ -1,5 +1,6 @@
-# ACCESS: cartella di servizio. Su GitHub va vuota (solo questo file e LEGGIMI.md),
-# il contenuto si popola in locale su ogni PC (97_REGOLE\PROCESSO.md, sezione Git)
+# ACCESS: cartella di servizio, solo locale (decisione dell'utente, 2026-12-13).
+# Contiene i progetti Access da costruire (.mdb): restano sul PC e nei salvataggi, le repository sono pubbliche.
+# NON vanno mai su GitHub. Su GitHub va SOLO questo file, che fa esistere la cartella dopo il download.
+# Regola: 97_REGOLE\PROCESSO.md, sezione Git.
 *
 !.gitignore
-!LEGGIMI.md

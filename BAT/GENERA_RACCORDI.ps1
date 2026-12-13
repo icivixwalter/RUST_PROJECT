@@ -40,7 +40,7 @@ Log 'passo 1: controlli del catalogo'
 $per = @{}
 foreach ($r in $righe) {
     $servizio = ($r.Livello -match '^\d\d$') -and ([int]$r.Livello -ge 96) -and ($r.Codice -match '^[A-Z]{3,6}$')   # livelli 96-99: nome da 3 a 6 lettere (LIB, REGOLE...)
-    if (-not $servizio -and $r.Codice -notmatch '^[A-Z]{4}$|^(DF|TB|UT)\d\d$') { Errore "codice non valido: $($r.Codice)" }
+    if (-not $servizio -and $r.Codice -notmatch '^[A-Z]{3,4}$|^(DF|TB|UT)\d\d$') { Errore "codice non valido: $($r.Codice)" }
     if ($r.Livello -notmatch '^\d\d$') { Errore "livello non valido per $($r.Codice): '$($r.Livello)'" }
     $k = Chiave $r
     if ($per.ContainsKey($k)) { Errore "(livello, codice) duplicato: $k" } else { $per[$k] = $r }
@@ -50,7 +50,7 @@ foreach ($r in $righe) {
     if ($crate.ContainsKey($r.Crate)) { Errore "crate duplicato: $($r.Crate)" } else { $crate[$r.Crate] = $true }
     $parti = $r.Cartella -split '\\'
     if ([int]$r.Profondita -ne $parti.Count) { Errore "$(Chiave $r): profondita $($r.Profondita) ma la cartella ha $($parti.Count) parti" }
-    foreach ($p in $parti) { if ($p -notmatch ('^' + $r.Livello + '_[A-Z0-9]{4}$|^' + $r.Livello + '_[A-Z_]+$')) { Errore "$(Chiave $r): cartella '$p' non segue NN_CODICE con il livello $($r.Livello)" } }
+    foreach ($p in $parti) { if ($p -notmatch ('^' + $r.Livello + '_[A-Z0-9]{3,4}$|^' + $r.Livello + '_[A-Z_]+$')) { Errore "$(Chiave $r): cartella '$p' non segue NN_CODICE con il livello $($r.Livello)" } }
     if ($parti[-1] -ne ($r.Livello + '_' + $r.Codice)) { Errore "$(Chiave $r): l'ultima parte della cartella non e $($r.Livello)_$($r.Codice)" }
     if ([string]::IsNullOrEmpty($r.IdPadre)) {
         if ([int]$r.Profondita -ne 1) { Errore "$(Chiave $r): senza padre ma profondita $($r.Profondita)" }

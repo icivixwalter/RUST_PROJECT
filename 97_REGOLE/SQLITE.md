@@ -1,13 +1,22 @@
 # SQLITE - il database dei micro Rust (livello 50)
 
-**Stato: PROPOSTA (2026-12-12), non ancora costruita.** Realizza la raccomandazione D2 del piano (sezione 9, opzione B: i dati di Rust stanno in SQLite; Access resta strumento di costruzione e di lettura).
+**Stato: DECISA (D2, decisione dell'utente, 2026-12-13), non ancora costruita.** I dati di Rust stanno in SQLite; Access è il proprietario dei dati finché il micro Rust non è completo, poi resta come backup e laboratorio. Obiettivo: la migrazione completa da Access a Rust, un micro progetto alla volta.
 
 ## Scopo
-Un solo database SQLite per **tutti i micro Rust**: ogni micro ha le sue tabelle, riconoscibili dal livello e dal codice del crate (`01`, `02`... del livello + `CODICE`). All'inizio è **vuoto**; dopo sarà popolato prelevando i dati dai progetti Access (cartella `ACCESS`, da costruire o copiare).
+**Un database SQLite per ogni micro progetto** (decisione dell'utente, 2026-12-13): ogni micro è indipendente e ha il suo file, con le sue tabelle. Si popola dal database Access del micro, nella sua cartella `MDB` (`ACCESS.md`) e Rust lo usa per sviluppare gli oggetti del micro.
+
+## Proprietario e scrittore (decisioni dell'utente, 2026-12-13)
+- **Access è il proprietario dei dati finché il micro Rust non è completo.** In questa fase la sincronizzazione Access → SQLite è attiva e **Rust legge soltanto** il database del micro.
+- **Un solo scrittore alla volta per ogni micro progetto.** Mai Access e Rust insieme sugli stessi dati.
+- **Passaggio di proprietario, micro per micro:** quando il micro Rust è completo la sincronizzazione si spegne, il SQLite diventa il **proprietario unico** e Rust ci scrive. Il `.mdb` resta in `ACCESS` come backup e come laboratorio per provare soluzioni da riportare in Rust (come idee e strutture, non come dati).
+- **Tabelle usate da più micro:** stanno nel database del micro proprietario (tabella `TABELLE` del catalogo); gli altri le leggono collegandole (`ATTACH`, sola lettura), come la tabella `COLLEGAMENTI` del catalogo.
 
 ## Dove sta
-- Livello **50**, libero (10-95): cartella `50_SQLI`, crate `sqli`. Il nome ha 4 lettere come tutti i livelli 10-95 (`NOMI.md`); `50_MSQLITE` ne ha 7 e non sarebbe ammesso. Se si preferisce il nome lungo, il posto giusto è un crate di servizio (96-99, nome da 3 a 6 lettere: `SQLITE` ne ha 6).
-- Il file `.db` è un **dato**, non codice: sta fuori da git (`*.db`, `*.sqlite`) e nei salvataggi locali. In git va lo **schema** (script `.sql` di creazione), così il database si ricostruisce.
+- Livello **50**, libero (10-95): cartella `50_SQLI`, crate `sqli`. Il nome ha 3 o 4 lettere come tutti i livelli 10-95 (`NOMI.md`); `50_MSQLITE` ne ha 7 e non sarebbe ammesso. Se si preferisce il nome lungo, il posto giusto è un crate di servizio (96-99, nome da 3 a 6 lettere: `SQLITE` ne ha 6).
+- I file dei dati: `50_SQLI\DATI\<NN>_<COD>.sqlite` (identità livello + codice, per esempio `04_TARI.sqlite`).
+- **I dati vanno su GitHub solo in una repository PRIVATA** (decisione dell'utente, 2026-12-13): `50_SQLI\DATI` è una repository a sé, `RUST_50_SQLI_DATI`, privata, ignorata dalla repository pubblica `RUST_50_SQLI`. Tutto il resto del progetto resta pubblico. Le repository pubbliche non contengono mai dati (spese, condominio, presenze sono dati personali).
+- Limite di GitHub: un file oltre 100 MB viene rifiutato (avviso già oltre 50 MB). Se un database ci arriva, per quel micro si passa a un'esportazione `.sql` in testo.
+- In git pubblico va lo **schema** (script `.sql` di creazione, nel crate del micro), così la struttura si ricostruisce anche senza i dati.
 - Registrare il livello in `CODICI.csv` (`NUOVO_MICRO.ps1`: oggi accetta solo 04-09 e 96, va esteso al 50).
 
 ## Nomi delle tabelle
@@ -19,8 +28,13 @@ Stessa regola degli oggetti Access (`NOMI.md`), senza il prefisso che non serve:
 - Schema: ogni micro dichiara le sue tabelle (file `.sql` nel suo crate); il livello 50 le raccoglie e crea il database.
 - Niente `unwrap()`/`panic!`: errori con `base_err`, log con `base_log`.
 
-## Importazione da Access
-Lettura dei `.mdb` con DAO su una **copia** (`ACCESS.md`), mai con apertura diretta; poi scrittura in SQLite tabella per tabella con controllo del numero di righe (come `CREA_CATALOGO_MDB.ps1`). Lo scanner è la fase F6.
+## Sincronizzazione Access → SQLite (decisione dell'utente, 2026-12-13)
+- Uno script `.ps1` dedicato, lanciato **per un micro** da una voce del navigatore, porta nel database del micro **solo i record nuovi e quelli modificati** delle sue tabelle.
+- Legge la **copia** nella cartella `MDB` del micro con DAO (mai l'originale sparso in `C:\CASA`); quali tabelle appartengono al micro lo dice la tabella `TABELLE` del catalogo.
+- **Ogni tabella Access ha una chiave univoca** (confermato dall'utente): un record si riconosce dalla chiave; nuovo → si inserisce, diverso → si aggiorna.
+- **Un record cancellato in Access non si cancella in SQLite:** si segna `ATTIVO = No` (regola 7: nulla si cancella).
+- Alla fine controlla, tabella per tabella, che i record attivi coincidano; log in `LOG\SQLITE\` e riga `ESITO`.
+- Funziona solo finché Access è il proprietario: dopo il passaggio di proprietario la voce rifiuta di sincronizzare quel micro.
 
 ## Da decidere
-Libreria Rust (`rusqlite` consigliata, da isolare in `96_LIB` come `lib_sqlite`), un file unico o uno per progetto (D3), nome finale del livello 50.
+Libreria Rust (`rusqlite` consigliata, da isolare in `96_LIB` come `lib_sqlite`); nome dello script di sincronizzazione e dove si segna il passaggio di proprietario di un micro (proposta: colonna `Stato` del catalogo o campo apposito); nome finale del livello 50.
