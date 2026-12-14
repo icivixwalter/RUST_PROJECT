@@ -2,7 +2,7 @@
  LUOGO_LOG.ps1 - un solo posto per il nome del registro del navigatore, diverso per ogni luogo (casa, ufficio, ...).
  Regola: 97_REGOLE\PROCESSO.md, sezione Log.
    Il luogo di questo PC sta in LOG\LUOGO_<NOME_PC>.txt (una riga: CASA, UFFICIO, SANGIORNO, ...): lo scrive il navigatore
-   al primo avvio su un PC nuovo (chiede dove ti trovi). LOG non va su git, quindi ogni PC tiene il suo.
+   a ogni avvio (chiede dove ti trovi; ESC tiene quello attuale). LOG non va su git, quindi ogni PC tiene il suo.
    Se il file manca, il luogo e' il nome del PC (cosi' i log di due PC non si mescolano mai).
  Uso:  $NavLog = & (Join-Path $Radice 'BAT\LUOGO_LOG.ps1') -Radice $Radice            -> percorso di LOG\NAVIGATORE_<LUOGO>_LOG.MD
        $Luogo  = & (Join-Path $Radice 'BAT\LUOGO_LOG.ps1') -Radice $Radice -SoloLuogo -> CASA, UFFICIO, ... ('' se non impostato)

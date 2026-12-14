@@ -11,7 +11,9 @@ REM   SALVATAGGIO_LOCALE_7ZIP.BAT RADICE          file liberi, .git, BAT, .cargo
 REM   SALVATAGGIO_LOCALE_7ZIP.BAT TUTTO           tutto il progetto in un solo archivio (senza le cartelle MDB)
 REM   SALVATAGGIO_LOCALE_7ZIP.BAT 04_CASA\04_SPES\MDB   i database Access di un micro (archivio 04_SPES_MDB_Backup...)
 REM   SALVATAGGIO_LOCALE_7ZIP.BAT A               tutti i crate uno per uno, piu' la radice
-REM   opzioni: NOPAUSE (niente pausa finale), NOOPEN (non apre il log)
+REM   SALVATAGGIO_LOCALE_7ZIP.BAT 02_BASE 04_CASA   piu' cartelle nello stesso giro (selezione del navigatore)
+REM   opzioni: NOPAUSE (niente pausa finale), NOOPEN (non apre SALVATAGGIO_<LUOGO>_LOG.MD alla fine),
+REM            HASH0 / HASH1 / HASH2 (esito dell'impronta fatta prima dal navigatore: va nel riepilogo e nell'esito del giro)
 REM
 REM  DOVE SALVA (fuori da git)
 REM   SALVATAGGI\<NOME>_Backup\<NOME>_Backup_<AAAA_MM_GG>\<NOME>_Backup_<AAAA_MM_GG>.GE614
@@ -27,28 +29,41 @@ REM  i salvataggi dei crate, TUTTO e A non le includono.
 REM  Il crate NN_XXXX contiene i suoi micro annidati. La radice contiene anche .git; ogni cartella con una repository propria porta con se' il suo .git.
 REM
 REM  LOG: LOG\SALVATAGGI_LOCALI\SALV_<NOME>_<data>_<ora>_LOG.txt, uno per esecuzione;
-REM  riga INIZIO/FINE in LOG\NAVIGATORE_<LUOGO>_LOG.MD. Il log si apre con il Blocco note.
+REM  riga INIZIO/FINE in LOG\NAVIGATORE_<LUOGO>_LOG.MD (registro di tutte le attivita', sempre in aggiunta).
+REM  GIRO: ogni chiamata del bat e' un giro (una cartella, A o un elenco). Il giro riscrive da zero
+REM   LOG\SALVATAGGI_LOCALI\SALVATAGGIO_<LUOGO>_LOG.MD: attivita' del giro (le stesse righe INIZIO/FINE
+REM   del registro), poi in fondo il riepilogo (una riga per cartella) e l'ESITO DEL GIRO; alla fine lo
+REM   apre con il Blocco note. Ogni cartella si salva richiamando il bat su se' stesso (SALV_FIGLIO=1).
+REM   I log SALV_*_LOG.txt e il registro restano tutti (regola d'oro 7): sono lo storico.
 REM  CODICE DI USCITA: 0 OK, 1 OK con avvisi, 2 ERRORE
 REM ======================================================================================
 SETLOCAL DISABLEDELAYEDEXPANSION
 
-SET "VERSIONE=2026.12.13-b"
+SET "VERSIONE=2026.12.14-b"
 SET "ZIPEXE=C:\Program Files\7-Zip\7z.exe"
 SET "NOPAUSE=0"
 SET "NOOPEN=0"
-SET "SCELTA="
+SET "ELENCO="
+REM HASH0/HASH1/HASH2: esito dell'impronta fatta dal navigatore prima del giro (tasto T), da scrivere nel riepilogo
+SET "HASHRC="
 FOR %%A IN (%*) DO (
-    IF /I "%%A"=="NOPAUSE" (SET "NOPAUSE=1") ELSE IF /I "%%A"=="NOOPEN" (SET "NOOPEN=1") ELSE IF NOT DEFINED SCELTA SET "SCELTA=%%A"
+    IF /I "%%~A"=="NOPAUSE" (SET "NOPAUSE=1") ELSE IF /I "%%~A"=="NOOPEN" (SET "NOOPEN=1") ELSE IF /I "%%~A"=="HASH0" (SET "HASHRC=0") ELSE IF /I "%%~A"=="HASH1" (SET "HASHRC=1") ELSE IF /I "%%~A"=="HASH2" (SET "HASHRC=2") ELSE CALL :AGGIUNGI "%%~A"
 )
-IF DEFINED SCELTA SET "SCELTA=%SCELTA:"=%"
 FOR %%I IN ("%~dp0..") DO SET "RADICE=%%~fI"
+SET "LOGDIR=%RADICE%\LOG\SALVATAGGI_LOCALI"
+REM registro del luogo (LOG\NAVIGATORE_<LUOGO>_LOG.MD): il nome lo da BAT\LUOGO_LOG.ps1, un solo posto
+SET "NAVLOG=%RADICE%\LOG\NAVIGATORE_%COMPUTERNAME%_LOG.MD"
+FOR /F "delims=" %%I IN ('powershell -NoProfile -ExecutionPolicy Bypass -File "%RADICE%\BAT\LUOGO_LOG.ps1" -Radice "%RADICE%"') DO SET "NAVLOG=%%I"
+REM il luogo (CASA, UFFICIO, ...) si ricava dal nome del registro: NAVIGATORE_<LUOGO>_LOG
+FOR %%F IN ("%NAVLOG%") DO SET "LUOGO=%%~nF"
+SET "LUOGO=%LUOGO:~11,-4%"
+SET "RIEP=%LOGDIR%\SALVATAGGIO_%LUOGO%_LOG.MD"
+REM righe del riepilogo raccolte durante il giro e scritte in fondo al .MD (file di lavoro, riscritto a ogni giro)
+SET "RIGHE=%LOGDIR%\SALVATAGGIO_%LUOGO%_RIGHE.tmp"
 
-IF NOT DEFINED SCELTA CALL :MENU
-IF NOT DEFINED SCELTA (
-    ECHO Nessuna scelta: esco.
-    EXIT /B 0
-)
-IF /I "%SCELTA%"=="A" GOTO :TUTTI
+REM il bat richiamato dal giro salva una cartella sola; chiamato da fuori apre un giro
+IF NOT DEFINED SALV_FIGLIO GOTO :GIRO
+SET "SCELTA=%ELENCO:~1%"
 IF /I "%SCELTA:~-4%"=="\MDB" GOTO :MDBSALVA
 
 REM --- risolvo NOME ---
@@ -58,14 +73,14 @@ IF /I "%SCELTA%"=="RADICE" SET "NOME=RADICE"
 IF NOT DEFINED NOME IF EXIST "%RADICE%\%SCELTA%\" SET "NOME=%SCELTA%"
 IF NOT DEFINED NOME FOR /D %%D IN ("%RADICE%\%SCELTA%_*") DO IF NOT DEFINED NOME SET "NOME=%%~nxD"
 IF NOT DEFINED NOME (
-    ECHO ERRORE: "%SCELTA%" non e' un crate, ne' TUTTO, RADICE o A.
+    CALL :ERRPRIMA "%SCELTA%" "non e' un crate, ne' TUTTO, RADICE o A"
     EXIT /B 2
 )
 IF /I "%NOME%"=="TUTTO" GOTO :PARTI
 IF /I "%NOME%"=="RADICE" GOTO :PARTI
 CALL :ISCRATE "%NOME%"
 IF ERRORLEVEL 1 (
-    ECHO ERRORE: "%NOME%" non si salva come crate.
+    CALL :ERRPRIMA "%NOME%" "non si salva come crate"
     EXIT /B 2
 )
 REM un micro annidato (es. 04_CASA\04_AUTO): SRC e' il percorso, NOME l'ultima parte
@@ -81,7 +96,7 @@ REM --- cartella MDB di un macro o micro (04_CASA\04_SPES\MDB): archivio 04_SPES
 :MDBSALVA
 SET "SRC=%SCELTA%"
 IF NOT EXIST "%RADICE%\%SRC%\" (
-    ECHO ERRORE: la cartella "%SRC%" non esiste.
+    CALL :ERRPRIMA "%SRC%" "la cartella non esiste"
     EXIT /B 2
 )
 FOR %%F IN ("%SRC:~0,-4%") DO SET "NOME=%%~nxF_MDB"
@@ -92,7 +107,7 @@ SET "ISMDB=1"
 SET "STAMP="
 FOR /F "delims=" %%X IN ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd_HH-mm-ss"') DO SET "STAMP=%%X"
 IF "%STAMP%"=="" (
-    ECHO ERRORE: impossibile leggere la data con PowerShell.
+    CALL :ERRPRIMA "%NOME%" "impossibile leggere la data con PowerShell"
     EXIT /B 2
 )
 SET "TODAY=%STAMP:~0,10%"
@@ -100,12 +115,7 @@ SET "TODAY=%TODAY:-=_%"
 
 SET "DEST=%RADICE%\SALVATAGGI\%NOME%_Backup\%NOME%_Backup_%TODAY%"
 SET "OUT=%DEST%\%NOME%_Backup_%TODAY%"
-SET "LOGDIR=%RADICE%\LOG\SALVATAGGI_LOCALI"
-IF NOT EXIST "%LOGDIR%\" MKDIR "%LOGDIR%"
 SET "LOG=%LOGDIR%\SALV_%NOME%_%STAMP%_LOG.txt"
-REM registro del luogo (LOG\NAVIGATORE_<LUOGO>_LOG.MD): il nome lo da BAT\LUOGO_LOG.ps1, un solo posto
-SET "NAVLOG=%RADICE%\LOG\NAVIGATORE_%COMPUTERNAME%_LOG.MD"
-FOR /F "delims=" %%I IN ('powershell -NoProfile -ExecutionPolicy Bypass -File "%RADICE%\BAT\LUOGO_LOG.ps1" -Radice "%RADICE%"') DO SET "NAVLOG=%%I"
 SET "ESCLM=-x!98_TARGET\* -x!SALVATAGGI\* -x!LOG\* -xr!target -xr!BACKUP_* -xr!*.ldb -xr!*.laccdb"
 SET "ESCL=%ESCLM% -xr!MDB"
 SET "AVVISI=0"
@@ -258,35 +268,138 @@ IF EXIST "%OUT%.zip" (
 CALL :LOG "-----------------------------------------------------------"
 CALL :LOG "RIEPILOGO: passi riusciti %PASSI_OK%, avvisi %AVVISI%, errori %ERRORI%"
 SET "RC=0"
+SET "ESITOTXT=OK"
 IF %AVVISI% GTR 0 SET "RC=1"
+IF %AVVISI% GTR 0 SET "ESITOTXT=OK CON AVVISI"
 IF %ERRORI% GTR 0 SET "RC=2"
-IF "%RC%"=="0" CALL :LOG "ESITO: OK"
-IF "%RC%"=="1" CALL :LOG "ESITO: OK CON AVVISI"
-IF "%RC%"=="2" CALL :LOG "ESITO: ERRORE"
+IF %ERRORI% GTR 0 SET "ESITOTXT=ERRORE"
+CALL :LOG "ESITO: %ESITOTXT%"
 CALL :NAV "FINE %NOME% esito=%RC%"
-IF "%NOOPEN%"=="0" START "" notepad.exe "%LOG%"
-IF "%NOPAUSE%"=="0" PAUSE
+REM la riga del riepilogo va in fondo al .MD del giro, che la scrive dopo tutte le attivita'
+>>"%RIGHE%" ECHO %NOME%   ESITO: %ESITOTXT%   avvisi %AVVISI%, errori %ERRORI%   log: %LOG%
 ENDLOCAL & EXIT /B %RC%
 
-REM ---------------------------------------------------------------- tutti i crate
-:TUTTI
+REM ---------------------------------------------------------------- il giro
+:GIRO
+SET "SCELTA="
+IF NOT DEFINED ELENCO CALL :MENU
+IF DEFINED SCELTA SET "ELENCO= %SCELTA%"
+IF NOT DEFINED ELENCO (
+    ECHO Nessuna scelta: esco.
+    EXIT /B 0
+)
+IF NOT EXIST "%LOGDIR%\" MKDIR "%LOGDIR%"
+REM data e ora del giro nel formato 2026 12 14  22:40:01
+SET "G="
+FOR /F "delims=" %%X IN ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd_HH-mm-ss"') DO SET "G=%%X"
+SET "QUANDO=%G:~0,4% %G:~5,2% %G:~8,2%  %G:~11,2%:%G:~14,2%:%G:~17,2%"
+REM cartelle del giro come si leggono nel separatore (A = tutte)
+SET "CTXT=%ELENCO%"
+IF /I "%ELENCO%"==" A" SET "CTXT= A (tutte le cartelle 01-99 una per una e la radice)"
+REM separatore del giro nel registro (sempre in aggiunta) e nuovo .MD del giro (riscritto da zero)
+CALL :SEPARATORE "%NAVLOG%"
+>"%RIEP%" ECHO # SALVATAGGIO - ultimo giro (%LUOGO%)
+>>"%RIEP%" ECHO.
+>>"%RIEP%" ECHO Riscritto da zero a ogni salvataggio. Lo storico resta nei log SALV_*_LOG.txt e in LOG\NAVIGATORE_%LUOGO%_LOG.MD (97_REGOLE\PROCESSO.md, sezione Log).
+>>"%RIEP%" ECHO.
+>>"%RIEP%" ECHO ## Attivita'
+>>"%RIEP%" ECHO.
+>>"%RIEP%" ECHO ```text
+CALL :SEPARATORE "%RIEP%"
+TYPE NUL >"%RIGHE%"
 SET "RCMAX=0"
-FOR /D %%D IN ("%RADICE%\??_*") DO CALL :UNO "%%~nxD"
-CALL :UNO RADICE
+IF DEFINED HASHRC CALL :RIGAHASH
+SET "SALV_FIGLIO=1"
+FOR %%N IN (%ELENCO%) DO CALL :UNO "%%~N"
+SET "ESITOTXT=OK: nessun avviso e nessun errore"
+IF "%RCMAX%"=="1" SET "ESITOTXT=OK CON AVVISI: guarda le righe con ESITO OK CON AVVISI"
+IF "%RCMAX%"=="2" SET "ESITOTXT=ERRORE: guarda le righe con ESITO ERRORE"
+REM in fondo al .MD: il riepilogo, una riga per cartella, e l'esito del giro (anche nel registro)
+>>"%RIEP%" ECHO ```
+>>"%RIEP%" ECHO.
+>>"%RIEP%" ECHO ## Riepilogo
+>>"%RIEP%" ECHO.
+>>"%RIEP%" ECHO ```text
+TYPE "%RIGHE%" >>"%RIEP%"
+>>"%RIEP%" ECHO -----------------------------------------------------------------------
+>>"%RIEP%" ECHO ESITO DEL GIRO: %ESITOTXT%
+>>"%RIEP%" ECHO ```
+>>"%NAVLOG%" ECHO %QUANDO%  SALVATAGGIO ESITO DEL GIRO: %ESITOTXT%  riepilogo=%RIEP%
 ECHO.
-ECHO Salvataggio di tutti i crate terminato. Codice piu' alto: %RCMAX%  (0 OK, 1 avvisi, 2 errore)
+ECHO ESITO DEL GIRO: %ESITOTXT%
+ECHO Riepilogo: %RIEP%
+IF "%NOOPEN%"=="0" START "" notepad.exe "%RIEP%"
 IF "%NOPAUSE%"=="0" PAUSE
 ENDLOCAL & EXIT /B %RCMAX%
 
+REM una voce dell'elenco: A = tutte le cartelle 01-99 una per una e la radice
 :UNO
+IF /I NOT "%~1"=="A" (
+    CALL :UNACARTELLA "%~1"
+    EXIT /B 0
+)
+FOR /D %%D IN ("%RADICE%\??_*") DO CALL :UNACARTELLA "%%~nxD"
+CALL :UNACARTELLA RADICE
+EXIT /B 0
+
+REM salva una cartella richiamando il bat su se' stesso (SALV_FIGLIO=1) e tiene il codice piu' alto
+:UNACARTELLA
 CALL :ISCRATE "%~1"
 IF ERRORLEVEL 1 EXIT /B 0
-CALL "%~f0" %~1 NOPAUSE NOOPEN
+CALL "%~f0" "%~1" NOPAUSE NOOPEN
 SET "RCX=%ERRORLEVEL%"
 IF %RCX% GTR %RCMAX% SET "RCMAX=%RCX%"
 EXIT /B 0
 
 REM ---------------------------------------------------------------- subroutine
+:AGGIUNGI
+REM aggiunge una cartella all'elenco del giro
+SET "ELENCO=%ELENCO% %~1"
+EXIT /B 0
+
+:SEPARATORE
+REM inizio di un giro: separatore, data e cartelle (nel registro e nel .MD del giro)
+>>"%~1" ECHO =======================================================================
+>>"%~1" ECHO %QUANDO%  SALVATAGGIO  PC %COMPUTERNAME%  cartelle:%CTXT%
+>>"%~1" ECHO =======================================================================
+EXIT /B 0
+
+:RIGAHASH
+REM esito dell'impronta (HASH Genera, fatta dal navigatore prima del giro): attivita', riepilogo ed esito del giro
+SET "HASHLOG="
+FOR /F "delims=" %%F IN ('DIR /B /O:D "%RADICE%\LOG\HASH\HASH_Genera_*_LOG.txt" 2^>NUL') DO SET "HASHLOG=%RADICE%\LOG\HASH\%%F"
+SET "HT=OK"
+IF "%HASHRC%"=="1" SET "HT=OK CON AVVISI"
+IF "%HASHRC%"=="2" SET "HT=ERRORE"
+REM numero di file controllati, dalla riga "file nel perimetro: N ..." del log di HASH (il percorso del log resta nel registro)
+SET "HL="
+SET "NFILE=?"
+IF DEFINED HASHLOG FOR /F "delims=" %%L IN ('findstr /C:"perimetro:" "%HASHLOG%" 2^>NUL') DO SET "HL=%%L"
+IF DEFINED HL CALL :FILEHASH
+REM blocco breve staccato con i separatori, uguale nelle attivita' e in cima al riepilogo
+CALL :BLOCCOHASH "%RIEP%"
+CALL :BLOCCOHASH "%RIGHE%"
+>>"%NAVLOG%" ECHO %QUANDO%  HASH prima del giro: esito=%HASHRC%  log=%HASHLOG%
+IF %HASHRC% GTR %RCMAX% SET "RCMAX=%HASHRC%"
+EXIT /B 0
+
+:FILEHASH
+SET "NFILE=%HL:*perimetro: =%"
+FOR /F "tokens=1" %%N IN ("%NFILE%") DO SET "NFILE=%%N"
+EXIT /B 0
+
+:BLOCCOHASH
+>>"%~1" ECHO _______________________________________________________________________
+>>"%~1" ECHO HASH = %HT%   (impronta prima del giro, %NFILE% file)
+>>"%~1" ECHO _______________________________________________________________________
+EXIT /B 0
+
+:ERRPRIMA
+REM errore prima di cominciare il salvataggio di una cartella: a video e nel riepilogo del giro
+ECHO ERRORE: %~1: %~2
+>>"%RIGHE%" ECHO %~1   ESITO: ERRORE   %~2
+EXIT /B 0
+
 :MAXRC
 IF %ERRORLEVEL% GTR %RC7Z% SET "RC7Z=%ERRORLEVEL%"
 EXIT /B 0
@@ -368,5 +481,7 @@ SET "T=%TIME:~0,8%"
 SET "T=!T: =0!"
 SET "M=%~1"
 >>"%NAVLOG%" ECHO %STAMP:~0,10% !T! SALVATAGGIO_LOCALE_7ZIP !M!  log=%LOG%
+REM le stesse righe nelle attivita' del .MD del giro
+>>"%RIEP%" ECHO %STAMP:~0,10% !T! SALVATAGGIO_LOCALE_7ZIP !M!  log=%LOG%
 ENDLOCAL
 EXIT /B 0

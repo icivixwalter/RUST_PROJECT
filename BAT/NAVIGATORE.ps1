@@ -186,7 +186,8 @@ function Az-Claude($nodoPath) {
 }
 function Az-Salva($arg, $testo) {
     if (-not (Chiedi-SI "Salvo $testo in SALVATAGGI (incrementale, non cancella nulla).")) { Write-Host 'Annullato.'; return 1 }
-    return (Esegui-Bat ('""' + (Join-Path $Bat 'SALVATAGGIO_LOCALE_7ZIP.BAT') + '" ' + $arg + ' NOPAUSE NOOPEN"'))
+    # il bat alla fine apre da se' SALVATAGGIO_<LUOGO>_LOG.MD (riepilogo del giro) nel Blocco note
+    return (Esegui-Bat ('""' + (Join-Path $Bat 'SALVATAGGIO_LOCALE_7ZIP.BAT') + '" ' + $arg + ' NOPAUSE"'))
 }
 function Az-SalvaConsole {
     # console interattiva del bat: il bat mostra il suo menu e chiede lui cosa salvare (senza NOPAUSE)
@@ -203,12 +204,20 @@ function Ultimo-Salvataggio($nome) {
     if (-not $u) { return 'mai salvata' }
     return ($u.Name -replace '^.*_Backup_', '')
 }
+function Riepilogo-Salva {
+    # percorso del riepilogo dell'ultimo giro di salvataggio: lo scrive il bat e lo riscrive a ogni giro (i log con la data restano come storico)
+    # un riepilogo per luogo: il luogo si ricava dal registro del navigatore (NAVIGATORE_<LUOGO>_LOG.MD, nome dato da LUOGO_LOG.ps1)
+    $luogo = ([IO.Path]::GetFileNameWithoutExtension($NavLog)) -replace '^NAVIGATORE_', '' -replace '_LOG$', ''
+    return (Join-Path $Radice ('LOG\SALVATAGGI_LOCALI\SALVATAGGIO_' + $luogo + '_LOG.MD'))
+}
 function Az-UltimoLog {
-    $d = Join-Path $Radice 'LOG\SALVATAGGI_LOCALI'
-    $f = Get-ChildItem -LiteralPath $d -Filter 'SALV_*_LOG.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
-    if (-not $f) { Write-Host 'Nessun log di salvataggio.' -ForegroundColor Yellow; return 1 }
-    Write-Host $f.FullName -ForegroundColor Cyan; Write-Host ''
-    Get-Content -LiteralPath $f.FullName -Encoding UTF8 -Tail 40 | ForEach-Object { Write-Host $_ }
+    $f = Riepilogo-Salva
+    if (-not (Test-Path -LiteralPath $f)) { Write-Host 'Nessun salvataggio ancora fatto con il riepilogo.' -ForegroundColor Yellow; return 1 }
+    Write-Host $f -ForegroundColor Cyan; Write-Host ''
+    Get-Content -LiteralPath $f | ForEach-Object {
+        $c = 'Gray'; if ($_ -match 'ESITO: ERRORE') { $c = 'Red' } elseif ($_ -match 'ESITO: OK CON AVVISI') { $c = 'Yellow' } elseif ($_ -match 'ESITO: OK') { $c = 'Green' }
+        Write-Host $_ -ForegroundColor $c
+    }
     return 0
 }
 function Az-NuovoMicro($livello, $padre) {
@@ -356,7 +365,7 @@ function Az-BatGit($path) {
 }
 function Az-Ricostruisci {
     # voce Z: copia completa da GitHub in C:\CASA\RUST_PROJECT_NUOVA (BAT\RICOSTRUISCI_DA_GITHUB.ps1, che chiede SI)
-    # il luogo e' quello del PC (fissato al primo avvio); a casa la copia e' una prova (PROVA_CASA)
+    # il luogo e' quello del PC (scelto all'avvio); a casa la copia e' una prova (PROVA_CASA)
     $luogo = $Luogo; if ($luogo -eq 'CASA') { $luogo = 'PROVA_CASA' }
     if (-not $luogo) {
         $lu = @('UFFICIO', 'SANGIORNO', 'CASA (prova a casa)', 'ALTRO (scrivo il nome)')
@@ -370,7 +379,7 @@ function Az-Ricostruisci {
 function Az-Hash($azione) {
     # impronta del progetto (95_HASH\HASH_RUST.ps1): Genera = a casa (originale); Verifica = su un PC ospite, confronta con HASH_RUST_CASA.txt
     $luogo = 'CASA'
-    # Verifica: il luogo e' quello del PC (fissato al primo avvio); si chiede solo se non e' noto o se si e' a casa
+    # Verifica: il luogo e' quello del PC (scelto all'avvio); si chiede solo se non e' noto o se si e' a casa
     if ($azione -eq 'Verifica' -and $Luogo -and $Luogo -ne 'CASA') { $luogo = $Luogo }
     elseif ($azione -eq 'Verifica') {
         $lu = @('UFFICIO', 'SANGIORNO', 'ALTRO (scrivo il nome)')
@@ -419,15 +428,9 @@ function Sep($testo) { [pscustomobject]@{ Tipo = 'sep'; Chiave = ''; Testo = $te
 function Az-SalvaVarie($nomi) {
     $txt = ($nomi -join ', ')
     if (-not (Chiedi-SI "Salvo in SALVATAGGI (incrementale, non cancella nulla): $txt")) { Write-Host 'Annullato.'; return 1 }
-    $ko = 0
-    foreach ($n in $nomi) {
-        Write-Host ''; Write-Host ('=== ' + $n + ' ===') -ForegroundColor Cyan
-        $rc = Esegui-Bat ('""' + (Join-Path $Bat 'SALVATAGGIO_LOCALE_7ZIP.BAT') + '" ' + $n + ' NOPAUSE NOOPEN"')
-        if ($rc -ne 0) { $ko++ }
-    }
-    Write-Host ''
-    if ($ko -eq 0) { Write-Host ('Salvate ' + $nomi.Count + ' cartelle: tutte OK.') -ForegroundColor Green } else { Write-Host ("Attenzione: $ko su " + $nomi.Count + ' con esito diverso da OK (vedi log).') -ForegroundColor Red }
-    return $ko
+    # un giro solo: il bat riceve tutte le cartelle, scrive SALVATAGGIO_<LUOGO>_LOG.MD e alla fine lo apre (codice 0 OK, 1 avvisi, 2 errore)
+    $elenco = ($nomi | ForEach-Object { '"' + $_ + '"' }) -join ' '
+    return (Esegui-Bat ('""' + (Join-Path $Bat 'SALVATAGGIO_LOCALE_7ZIP.BAT') + '" ' + $elenco + ' NOPAUSE"'))
 }
 function Menu-Salva {
     # sottomenu SALVA CARTELLE: T tutti, Spazio seleziona, G salva le selezionate, Invio/ESC torna al principale
@@ -445,7 +448,7 @@ function Menu-Salva {
         Write-Host ''
         Write-Host '  [T] TUTTI: ogni cartella 01-99 una per una e la radice (le cartelle MDB no: si spuntano a parte)' -ForegroundColor Yellow
         Write-Host '  [U] tutto il progetto in un archivio (no MDB)  [R] solo la radice (cartelle e file liberi)'
-        Write-Host '  [C] console del bat (scegli tu)                [V] apri SALVATAGGI   [L] ultimo log'
+        Write-Host '  [C] console del bat (scegli tu)                [V] apri SALVATAGGI   [L] ultimo salvataggio'
         Write-Host ''
         Write-Host '  -- SELEZIONE (Spazio spunta, G salva le spuntate, X toglie le spunte) --' -ForegroundColor DarkYellow
         for ($i = 0; $i -lt $cart.Count; $i++) {
@@ -471,12 +474,12 @@ function Menu-Salva {
         else {
             $azione = $null; $testo = ''
             switch -CaseSensitive -Regex ($k.Char.ToUpper()) {
-                '^T$' { $azione = { Az-Hash 'Genera' | Out-Null; Az-Salva 'A' 'tutte le cartelle e la radice' }; $testo = 'SALVA TUTTI' }
+                '^T$' { $azione = { $h = Az-Hash 'Genera'; if ($h -isnot [int]) { $h = 2 }; Az-Salva ('A HASH' + [Math]::Max(0, [Math]::Min($h, 2))) 'tutte le cartelle e la radice' }; $testo = 'SALVA TUTTI' }
                 '^U$' { $azione = { Az-Salva 'TUTTO' 'tutto il progetto in un solo archivio' }; $testo = 'SALVA TUTTO in un archivio' }
                 '^R$' { $azione = { Az-Salva 'RADICE' 'la radice (file liberi, .git, .cargo, BAT)' }; $testo = 'SALVA RADICE' }
                 '^C$' { $azione = { Az-SalvaConsole }; $testo = 'Console salva cartelle' }
                 '^V$' { $azione = { Start-Process explorer.exe (Join-Path $Radice 'SALVATAGGI'); 0 }; $testo = 'Apri SALVATAGGI' }
-                '^L$' { $azione = { Az-UltimoLog }; $testo = 'Ultimo log di salvataggio' }
+                '^L$' { $azione = { Az-UltimoLog }; $testo = 'Ultimo salvataggio: riepilogo del giro' }
             }
             if ($azione) {
                 if ($Simula) { Naviga-Log $testo 'simulato'; $msg = 'simulato: ' + $testo }
@@ -704,16 +707,18 @@ function Prossimo([object[]]$voci, [int]$da, [int]$verso) {
 }
 
 # ---------------------------------------------------------------- luogo di questo PC
-# Al primo avvio su un PC si chiede dove ci si trova e si scrive in LOG\LUOGO_<PC>.txt (BAT\LUOGO_LOG.ps1, un solo posto):
-# da li' il nome del registro (NAVIGATORE_CASA_LOG.MD, NAVIGATORE_UFFICIO_LOG.MD, ...) e il luogo delle voci HASH e Z.
+# A ogni avvio si chiede dove ci si trova (richiesta dell'utente 2026-12-14; ESC tiene il luogo attuale) e si scrive in
+# LOG\LUOGO_<PC>.txt (BAT\LUOGO_LOG.ps1, un solo posto): da li' il nome del registro (NAVIGATORE_CASA_LOG.MD, ...),
+# del riepilogo dei salvataggi (SALVATAGGIO_CASA_LOG.MD, ...) e il luogo delle voci HASH e Z.
 if (Test-Path -LiteralPath $LuogoLog) {
     $Luogo = & $LuogoLog -Radice $Radice -SoloLuogo
-    if (-not $Luogo -and -not $Simula) {
-        $lu = @('CASA', 'UFFICIO', 'SANGIORNO', 'ALTRO (scrivo il nome)')
-        $i = Scegli-Lista ("PRIMO AVVIO SU QUESTO PC ($env:COMPUTERNAME): dove ti trovi? Il nome va nel log del navigatore") $lu
+    if (-not $Simula) {
+        $lu = @('[C] CASA', '[U] UFFICIO', '[S] SANGIORNO', '[A] ALTRO (scrivo il nome)')
+        $ora = 'primo avvio su questo PC'; if ($Luogo) { $ora = "ora: $Luogo, ESC lo tiene" }
+        $i = Scegli-Lista ("DOVE SEI? (PC $env:COMPUTERNAME, $ora) - il nome va nei log del navigatore e dei salvataggi") $lu
         $nuovo = ''
-        if ($i -ge 0 -and $i -lt 3) { $nuovo = $lu[$i] } elseif ($i -eq 3) { $nuovo = (Read-Host 'Nome del luogo (lettere, numeri e _)').Trim().ToUpper() }
-        if ($nuovo -match '^[A-Z0-9_]{2,20}$') { $null = & $LuogoLog -Radice $Radice -Imposta $nuovo; $Luogo = $nuovo }
+        if ($i -ge 0 -and $i -lt 3) { $nuovo = @('CASA', 'UFFICIO', 'SANGIORNO')[$i] } elseif ($i -eq 3) { $nuovo = (Read-Host 'Nome del luogo (lettere, numeri e _)').Trim().ToUpper() }
+        if ($nuovo -match '^[A-Z0-9_]{2,20}$' -and $nuovo -ne $Luogo) { $null = & $LuogoLog -Radice $Radice -Imposta $nuovo; $Luogo = $nuovo }
     }
     $NavLog = & $LuogoLog -Radice $Radice
 } else { Write-Host 'Manca BAT\LUOGO_LOG.ps1: il log prende il nome del PC.' -ForegroundColor Yellow }

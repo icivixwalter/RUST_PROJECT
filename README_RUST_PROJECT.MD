@@ -69,7 +69,7 @@ Cartelle libere (senza numero: servizi del progetto principale, non livelli):
 | `LOG` | log dei bat del progetto principale (non vanno su git) |
 | `ACCESS` | superata: il database Access di ogni micro sta nella sua cartella `MDB` (non su git, salvataggi separati) |
 
-Salvataggi per crate: `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` (senza parametri mostra un menu; anche dal navigatore) salva un crate o un micro alla volta in `SALVATAGGI\<crate>_Backup\<crate>_Backup_<AAAA_MM_GG>\` (esempio `SALVATAGGI\02_BASE_Backup\02_BASE_Backup_2026_12_12\`). Scelte speciali: `RADICE` (file liberi, `.git`, `BAT`, archivio Access), `TUTTO` (un solo archivio), `A` (tutti i crate uno per uno). `98_TARGET`, `SALVATAGGI` e `LOG` non si salvano.
+Salvataggi per crate: `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` (senza parametri mostra un menu; anche dal navigatore) salva un crate o un micro alla volta in `SALVATAGGI\<crate>_Backup\<crate>_Backup_<AAAA_MM_GG>\` (esempio `SALVATAGGI\02_BASE_Backup\02_BASE_Backup_2026_12_12\`). Scelte speciali: `RADICE` (file liberi della cartella madre, `.git`, `.cargo`, `BAT`), `TUTTO` (un solo archivio), `A` (tutti i crate uno per uno più la radice). `98_TARGET`, `SALVATAGGI` e `LOG` non si salvano. Dove vanno i file liberi (salvataggio e GitHub): `97_REGOLE\PROCESSO.md`, sezione Salvataggi locali.
 
 Flusso: dai livelli 01-03 (master plan, base, codici: documentazione e fondamenta) ai progetti 04-09, fino al 99 (consegna). Le dipendenze vanno sempre **dall'alto verso il basso**: un progetto usa `02_BASE`, mai un altro progetto. Se qualcosa serve a due progetti, sale in `02_BASE`.
 

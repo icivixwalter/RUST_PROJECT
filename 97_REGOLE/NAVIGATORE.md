@@ -11,6 +11,13 @@ Il navigatore (`BAT\NAVIGATORE.ps1`, si avvia solo con `NAVIGATORE_RUST.bat` nel
 6. **Il master plan spiega, il navigatore avvia** (decisione dell'utente, 2026-12-13): nel master plan HTML ci sono solo le istruzioni di funzionamento dei menu del navigatore e dei menu del master plan stesso; dal master plan non parte nessun programma. Ogni avvio, compilazione o controllo si fa da una voce del navigatore.
 7. **Sviluppo e uso sono separati:** il navigatore è per chi sviluppa (casa). Il cliente usa il **master** (`99_MASTER\master`), che è il punto di partenza dell'applicazione; il navigatore lo compila, lo collauda e lo avvia.
 
+## Lista di chiusura di ogni modifica (decisa il 2026-12-14)
+Vale per ogni modifica al navigatore (`BAT\NAVIGATORE.ps1`) o a uno script richiamato da una sua voce (salvataggio, HASH, git, master plan, ...). La modifica non è finita finché non sono fatti tutti e quattro i passi:
+1. **Regola aggiornata:** la regola che descrive quel funzionamento (questo file, `PROCESSO.md` o un altro di `97_REGOLE`) si riscrive con il funzionamento di **adesso**, in un solo posto. La regola non diventa un diario: la storia va in `DONE.md`.
+2. **Voce in `DONE.md`:** cosa è cambiato, perché (con la decisione dell'utente, se c'è) e quali prove sono state fatte.
+3. **Master plan rigenerato** (menu `P`, voce 2) e **controllato**: la novità deve comparire nelle pagine generate (`NAVIGATORE_VOCI.md`, tabelle dei menu, pagina GIT E REPOSITORY).
+4. **Messaggio finale all'utente:** quali regole sono state aggiornate e cosa non è stato provato.
+
 ## Avvio del master e dei micro
 Il master (`99_MASTER\master`) si prova sempre dal menu principale **`R` RUST**, con **due voci separate**: prima debug per controllare gli errori, poi release per la versione definitiva. Il collaudo sta nel menu `C` (COLLAUDO E CONTROLLI).
 
@@ -34,7 +41,7 @@ Il master scrive la sua versione nel titolo della finestra e nella barra in alto
 
 ## Avvio su un PC nuovo (ufficio, San Giorno, ...)
 - **`NAVIGATORE_RUST.bat` basta da solo** (2026-12-14): nella cartella madre usa il suo `BAT\NAVIGATORE.ps1`; copiato in una cartella qualunque (per esempio Download) crea `C:\CASA\RUST_PROJECT\BAT` se manca, vi scarica da GitHub `NAVIGATORE.ps1`, `LUOGO_LOG.ps1` e `RICOSTRUISCI_DA_GITHUB.ps1` (prima in `.nuovo`, poi al posto del vecchio solo se lo scarico è riuscito) e avvia il navigatore di `C:\CASA\RUST_PROJECT`. Se `C:\CASA\RUST_PROJECT` è una copia git (casa) non scarica niente: lì i file si aggiornano solo con git. Da quel navigatore la voce `Z` ricostruisce tutto il progetto (`PROCESSO.md`, sezione Ricostruzione).
-- **Luogo del PC:** al primo avvio su un PC il navigatore chiede dove ci si trova (CASA, UFFICIO, SANGIORNO o un altro nome) e lo scrive in `LOG\LUOGO_<NOME_PC>.txt` (non va su git: ogni PC tiene il suo). Dal luogo viene il nome del registro (`LOG\NAVIGATORE_CASA_LOG.MD`, `LOG\NAVIGATORE_UFFICIO_LOG.MD`, ...) e il luogo delle voci HASH e `Z`, che non lo richiedono più. Il nome lo calcola solo `BAT\LUOGO_LOG.ps1` (un solo posto); per cambiare luogo: `BAT\LUOGO_LOG.ps1 -Imposta <LUOGO>`.
+- **Luogo del PC:** a ogni avvio (dal 2026-12-14) il navigatore chiede dove ci si trova: `C` CASA, `U` UFFICIO, `S` SANGIORNO, `A` un altro nome; ESC tiene il luogo attuale. Lo scrive in `LOG\LUOGO_<NOME_PC>.txt` (non va su git: ogni PC tiene il suo). Dal luogo vengono il nome del registro (`LOG\NAVIGATORE_CASA_LOG.MD`, `LOG\NAVIGATORE_UFFICIO_LOG.MD`, ...), quello del file dei salvataggi (`SALVATAGGIO_<LUOGO>_LOG.MD`) e il luogo delle voci HASH e `Z`, che non lo richiedono più. Il nome lo calcola solo `BAT\LUOGO_LOG.ps1` (un solo posto); per cambiare luogo: `BAT\LUOGO_LOG.ps1 -Imposta <LUOGO>`.
 
 ## Uso
 - Menu a frecce. In cima il TITOLO del livello (livello 0 = generale), sotto il PERCORSO completo, in fondo i tasti. Su/Giù scelgono, Invio apre o esegue, `ESC` sale di un livello, `0` o Home torna sempre al generale, `Q` esce; nel generale ESC, `0` e `Q` escono. Livelli e micro si leggono dal disco: crescono da soli. Ogni voce torna al menu con un tasto (Invio o `0`); nessuna schermata blocca l'utente.

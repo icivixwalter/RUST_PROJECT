@@ -45,7 +45,7 @@ La colonna **Voce** dice dove si trova: `R 1` = menu `R`, voce 1; `rapida M` = a
 | `K 3` | Ricrea 03_CODICI.mdb dal csv (il vecchio va in SALVATAGGI) | sempre | `BAT\CREA_CATALOGO_MDB.ps1` | - | sì | - |
 | `K 4` | Nuovo micro | sempre | `BAT\NUOVO_MICRO.ps1` | - | sì | - |
 | `K 5` | Scanner Access: inventario e controllo nomi di un .mdb (lavora su una copia) | sempre | `BAT\SCANNER_MDB.ps1` | - | - | - |
-| `S 1` | SALVA CARTELLE: menu di salvataggio (T tutti, selezione di piu cartelle, console) | sempre | `95_HASH\HASH_RUST.ps1`, `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` | Esplora risorse | sì | `LOG\SALVATAGGI_LOCALI` |
+| `S 1` | SALVA CARTELLE: menu di salvataggio (T tutti, selezione di piu cartelle, console) | sempre | `95_HASH\HASH_RUST.ps1`, `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` | Esplora risorse | sì | - |
 | `S 2` | Apri la cartella SALVATAGGI | sempre | - | Esplora risorse | - | - |
 | `G 1` | Apri Claude in una nuova scheda (RUST_PROJECT) | sempre | `BAT\AVVIA_CLAUDE_RUST_PROJECT.bat` | - | - | - |
 | `G 2` | Aggiorna i profili di Windows Terminal | sempre | `BAT\AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1` | - | sì | - |
@@ -71,7 +71,7 @@ La colonna **Voce** dice dove si trova: `R 1` = menu `R`, voce 1; `rapida M` = a
 | `S 1 > R` | solo la radice (cartelle e file liberi) | sempre | `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` | - | sì | - |
 | `S 1 > C` | console del bat (scegli tu) | sempre | `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` | - | - | - |
 | `S 1 > V` | apri SALVATAGGI | sempre | - | Esplora risorse | - | - |
-| `S 1 > L` | ultimo log | sempre | - | - | - | `LOG\SALVATAGGI_LOCALI` |
+| `S 1 > L` | ultimo salvataggio | sempre | - | - | - | - |
 | `L > cartella C` | Apri Claude qui (scheda con il profilo del livello) | sempre | `BAT\AVVIA_CLAUDE_RUST_PROJECT.bat` | - | - | - |
 | `L > cartella S` | Salva questa cartella | solo nelle cartelle di livello (NN_...) | `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` | - | sì | - |
 | `L > cartella M` | Apri la pagina di questa cartella nel master plan | sempre | `01_MASTER_PLAN\genera_master_plan.py` | python, browser | - | - |

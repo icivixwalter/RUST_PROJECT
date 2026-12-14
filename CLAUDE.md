@@ -14,6 +14,7 @@ Ogni proposta e ogni modifica si misura su questi cinque punti; se una richiesta
 1. **Leggi `TODO.md`** e riparti da lì. A ogni attività completata aggiorna `TODO.md` e `DONE.md` (con il commit, se c'è).
 2. Rispondi in italiano.
 3. Se un livello ha un suo `CLAUDE.md`, valgono insieme a questo file; nel livello sotto ci sono solo le differenze.
+4. **Ordine di lettura per sapere com'è o cosa è stato fatto** (deciso il 2026-12-14), per esempio "hai fatto la modifica X?": questo file (tabella **Indice per argomento**) → la regola dell'argomento in `97_REGOLE` → `DONE.md` alla sezione dell'argomento → `TODO.md` alla sezione dell'argomento → solo alla fine il codice, con una ricerca mirata e non leggendolo tutto. Prima di confermare "è fatto", una ricerca mirata nel codice controlla che la documentazione corrisponda.
 
 ## Struttura (livelli)
 | Livello | Contenuto |
@@ -58,20 +59,26 @@ Per i livelli 96-99 il nome può avere da 3 a 6 lettere. I livelli `10`-`95` res
 10. I file generati (master plan HTML) non si modificano a mano.
 11. **Commenti chiari in ogni file Rust**: `//!` in cima al modulo, `///` su ogni elemento anche privato (cosa fa e perché), `//` dentro le funzioni. Da loro nasce la DOCUMENTAZIONE CODICE RUST nel master plan (SERVIZI); clippy li controlla (`97_REGOLE\RUST.md`, sezione Commenti).
 
-## Dove si trova la regola
-| Se devi... | Leggi |
-|---|---|
-| dare un nome, creare un codice, un `DFnn`, un oggetto Access | `97_REGOLE\NOMI.md` |
-| aggiungere una dipendenza, un servizio tra micro, una classe base | `97_REGOLE\DIPENDENZE.md` |
-| scrivere o controllare codice Rust (lint, test, errori, log) | `97_REGOLE\RUST.md` |
-| toccare un `.mdb` o leggere la struttura di un database | `97_REGOLE\ACCESS.md` |
-| il database SQLite dei micro (livello 50, proposta) | `97_REGOLE\SQLITE.md` |
-| avviare un'attività, aggiungere uno script o una voce, sapere quali voci esistono (navigatore = ingresso unico) | `97_REGOLE\NAVIGATORE.md`, voci in `97_REGOLE\NAVIGATORE_VOCI.md` (generato) |
-| fare git, salvataggi, log, consegna al cliente, master plan | `97_REGOLE\PROCESSO.md` |
-| capire il perché di una scelta o il piano a fasi | `PIANO_PROGETTO_RUST.md` |
+## Indice per argomento
+Tabella unica (decisa il 2026-12-14): per ogni argomento la regola che descrive il funzionamento di adesso e il codice principale. `DONE.md` (cosa è fatto) e `TODO.md` (cosa resta da fare) della radice hanno **una sezione per ogni argomento, con lo stesso nome**. Il master plan la mostra in SERVIZI > INDICE PER ARGOMENTO, con i collegamenti alle sezioni di DONE e TODO.
+
+| Argomento | Se devi... | Regola | Codice principale |
+|---|---|---|---|
+| NAVIGATORE | avviare un'attività, aggiungere uno script o una voce, sapere quali voci esistono (ingresso unico) | `97_REGOLE\NAVIGATORE.md`, voci in `97_REGOLE\NAVIGATORE_VOCI.md` (generato) | `BAT\NAVIGATORE.ps1`, `NAVIGATORE_RUST.bat`, `BAT\LUOGO_LOG.ps1` |
+| SALVATAGGI E LOG | salvare le cartelle, leggere esiti e log | `97_REGOLE\PROCESSO.md` (Salvataggi locali, Log) | `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` |
+| GIT E GITHUB | commit, push, repository, ricostruzione su un altro PC (`Z`), file hash | `97_REGOLE\PROCESSO.md` (Git, Ricostruzione, File hash) | `BAT\GIT_REPOSITORY.ps1`, `BAT\GENERA_BAT_GIT.ps1`, `BAT\RICOSTRUISCI_DA_GITHUB.ps1`, `95_HASH\HASH_RUST.ps1` |
+| MASTER PLAN | rigenerare o cambiare il master plan HTML | `97_REGOLE\PROCESSO.md` (Master plan) | `01_MASTER_PLAN\genera_master_plan.py` |
+| CODICE RUST E MASTER | scrivere o controllare codice Rust (lint, test, errori, log, commenti), il master di consegna | `97_REGOLE\RUST.md`, `PROCESSO.md` (Consegna) | `02_BASE`, `99_MASTER\master` |
+| LIVELLI, CODICI E DIPENDENZE | dare un nome, creare un codice, un micro, un `DFnn`; aggiungere una dipendenza o una classe base | `97_REGOLE\NOMI.md`, `97_REGOLE\DIPENDENZE.md` | `03_CODICI\CODICI.csv`, `BAT\NUOVO_MICRO.ps1`, `BAT\GENERA_RACCORDI.ps1`, `BAT\CONTROLLA_LIVELLI.ps1` |
+| ACCESS E SQLITE | toccare un `.mdb`, leggerne la struttura, il database SQLite dei micro | `97_REGOLE\ACCESS.md`, `97_REGOLE\SQLITE.md` | `BAT\SCANNER_MDB.ps1`, `BAT\CREA_CATALOGO_MDB.ps1`, `50_SQLI` |
+| INTERFACCIA | la libreria grafica `egui_custom`, i wrapper delle librerie esterne | `96_LIB\CLAUDE.md`, `96_LIB\EGUI_CUSTOM.md` | `96_LIB` |
+| STRUMENTI DI LAVORO | Claude, Windows Terminal, Sublime, finestra ATTIVITA CLAUDE | `97_REGOLE\PROCESSO.md` (Schede di Windows Terminal e Claude) | `BAT\AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1`, `BAT\ATTIVITA_CLAUDE.ps1`, `AVVIA_CLAUDE_RUST_PROJECT.bat` |
+| REGOLE, PIANO E DECISIONI | capire il perché di una scelta, il piano a fasi, le decisioni aperte | questo file, `PIANO_PROGETTO_RUST.md` | - |
+
+Un argomento nuovo si aggiunge qui e, con lo stesso nome, in `DONE.md` e `TODO.md`.
 
 ## I tre file di ogni livello
-`CLAUDE.md` (regole: solo le differenze), `TODO.md` (dove ripartire, sempre aggiornato, max 3 attività ATTIVE), `DONE.md` (cosa è fatto, voci nuove in cima). Ogni micro ha anche `CODICI_<COD>.MD` (generato) e, quando il micro è in sviluppo, `README_<COD>.MD` (si crea con `NUOVO_MICRO.ps1 -ConReadme`). Alla radice i README sono due: `README_RUST_PROJECT.MD` (ufficiale) e `README_APPUNTI_PERSONALI.md` (personale, non è fonte). Il `TODO.md` e il `DONE.md` della radice contengono solo le attività trasversali: l'indice di tutti i livelli lo genera il master plan.
+`CLAUDE.md` (regole: solo le differenze), `TODO.md` (dove ripartire, sempre aggiornato, max 3 attività ATTIVE), `DONE.md` (cosa è fatto, voci nuove in cima). Alla radice `TODO.md` e `DONE.md` sono **raggruppati per argomento** (tabella Indice per argomento): in DONE una sezione `## ARGOMENTO` con le voci `### titolo (data)`, le più nuove in cima; in TODO le ATTIVE con l'argomento tra parentesi quadre, poi una sezione `### ARGOMENTO` per argomento. Ogni micro ha anche `CODICI_<COD>.MD` (generato) e, quando il micro è in sviluppo, `README_<COD>.MD` (si crea con `NUOVO_MICRO.ps1 -ConReadme`). Alla radice i README sono due: `README_RUST_PROJECT.MD` (ufficiale) e `README_APPUNTI_PERSONALI.md` (personale, non è fonte). Il `TODO.md` e il `DONE.md` della radice contengono solo le attività trasversali: l'indice di tutti i livelli lo genera il master plan.
 
 ## Collaudo (prima di dichiarare finito un lavoro)
 ```
