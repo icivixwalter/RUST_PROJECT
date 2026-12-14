@@ -5,7 +5,7 @@
  Nome: RUST_<livello>_<codice> dal catalogo (03_CODICI\CODICI.csv), per i macro e per i micro (RUST_05_COND, RUST_04_AUTO, RUST_04_TARI).
  Decisione D3 (2026-12-12): una repository per ogni riga del catalogo (macro e micro) piu' RUST_PROJECT per la radice
  (97_REGOLE\PROCESSO.md, sezione Git). Ogni cartella versiona solo i propri file e ignora le cartelle figlie, che hanno la loro repository.
- Log: LOG\GITHUB\GHB_<data_ora>_LOG.txt e una riga in LOG\NAVIGATORE_LOG.txt. Uscita: 0 pronto, 1 mancano prerequisiti, 2 errore.
+ Log: LOG\GITHUB\GHB_<data_ora>_LOG.txt e una riga in LOG\NAVIGATORE_<LUOGO>_LOG.MD. Uscita: 0 pronto, 1 mancano prerequisiti, 2 errore.
 #>
 $ErrorActionPreference = 'Stop'
 $Radice = Split-Path -Parent $PSScriptRoot
@@ -13,7 +13,7 @@ $Stamp  = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $LogDir = Join-Path $Radice 'LOG\GITHUB'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $Log    = Join-Path $LogDir "GHB_${Stamp}_LOG.txt"
-$NavLog = Join-Path $Radice 'LOG\NAVIGATORE_LOG.txt'
+$NavLog = & (Join-Path $Radice 'BAT\LUOGO_LOG.ps1') -Radice $Radice   # registro del luogo: LOG\NAVIGATORE_<LUOGO>_LOG.MD
 function Log($m) { $l = '[{0}] {1}' -f (Get-Date -Format 'HH:mm:ss'), $m; Write-Host $l; Add-Content -Path $Log -Value $l -Encoding UTF8 }
 function Chiudi($rc, $esito) {
     Log "ESITO: $esito"

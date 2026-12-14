@@ -12,7 +12,7 @@
    (spazi, accenti, - . ! [ ], separatori decorativi), date e _OLD, "Copia di", prefisso ZZ_, codice (livello, micro) in catalogo,
    tipo nel nome uguale al tipo reale, Description presente, collegamento non rotto, nome collegato uguale all'origine.
    Gli oggetti fuori regola finiscono nell'elenco e nella colonna Motivo: NON si correggono da soli.
- Log: LOG\SCANNER\SCN_<data_ora>_LOG.txt e una riga in LOG\NAVIGATORE_LOG.txt. Uscita: 0 tutto conforme, 1 oggetti fuori schema o avvisi, 2 errore.
+ Log: LOG\SCANNER\SCN_<data_ora>_LOG.txt e una riga in LOG\NAVIGATORE_<LUOGO>_LOG.MD. Uscita: 0 tutto conforme, 1 oggetti fuori schema o avvisi, 2 errore.
 #>
 param([Parameter(Mandatory = $true)][string]$Mdb, [string]$Csv = '', [switch]$Riempi, [string]$FileCatalogo = '')
 $ErrorActionPreference = 'Stop'
@@ -21,7 +21,7 @@ $Stamp  = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $LogDir = Join-Path $Radice 'LOG\SCANNER'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $Log    = Join-Path $LogDir "SCN_${Stamp}_LOG.txt"
-$NavLog = Join-Path $Radice 'LOG\NAVIGATORE_LOG.txt'
+$NavLog = & (Join-Path $Radice 'BAT\LUOGO_LOG.ps1') -Radice $Radice   # registro del luogo: LOG\NAVIGATORE_<LUOGO>_LOG.MD
 $script:Avv = 0
 function Log($m) { $l = '[{0}] {1}' -f (Get-Date -Format 'HH:mm:ss'), $m; Write-Host $l; Add-Content -Path $Log -Value $l -Encoding UTF8 }
 function Avviso($m) { $script:Avv++; Log "AVVISO: $m" }

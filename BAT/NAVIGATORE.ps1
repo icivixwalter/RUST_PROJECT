@@ -5,7 +5,7 @@
          numeri e lettere accanto alle voci le eseguono subito, Q esce.
          Nel generale (livello 0): ESC, 0 e Q escono.
  In cima: il TITOLO del livello in cui ci si trova; sotto, il PERCORSO completo; in fondo, i tasti.
- Interruttore $ConfermaSI (qui sotto): con $false basta scegliere la voce e premere Invio; con $true le voci che modificano file chiedono SI. Ogni voce scrive una riga in LOG\NAVIGATORE_LOG.txt;
+ Interruttore $ConfermaSI (qui sotto): con $false basta scegliere la voce e premere Invio; con $true le voci che modificano file chiedono SI. Ogni voce scrive una riga nel registro del luogo, LOG\NAVIGATORE_<LUOGO>_LOG.MD (CASA, UFFICIO, ...: BAT\LUOGO_LOG.ps1);
  gli script richiamati hanno il loro log in LOG\<funzione>\.
  Prova senza console: -Tasti "Down,Down,Enter,Esc"  (simula i tasti, mostra le schermate, NON esegue le voci).
 #>
@@ -13,9 +13,12 @@ param([string]$Tasti = '')
 $ErrorActionPreference = 'Continue'
 $Radice = Split-Path -Parent $PSScriptRoot
 $Bat    = Join-Path $Radice 'BAT'
-$NavLog = Join-Path $Radice 'LOG\NAVIGATORE_LOG.txt'
+# registro del navigatore: uno per luogo (LOG\NAVIGATORE_CASA_LOG.MD, ..._UFFICIO_LOG.MD); il luogo si fissa all'avvio (ciclo principale)
+$LuogoLog = Join-Path $Bat 'LUOGO_LOG.ps1'
+$Luogo = ''
+$NavLog = Join-Path $Radice ('LOG\NAVIGATORE_' + ($env:COMPUTERNAME -replace '[^A-Za-z0-9_]', '_').ToUpper() + '_LOG.MD')
 New-Item -ItemType Directory -Force -Path (Split-Path $NavLog) | Out-Null
-$Versione = '2026.12.12'
+$Versione = '2026.12.14'
 $ConfermaSI = $false   # $false = nei menu basta la selezione e Invio (il messaggio resta a video); $true = le voci che modificano file chiedono di scrivere SI
 $Simula = ($Tasti -ne '')
 $Coda = New-Object System.Collections.Queue
@@ -353,17 +356,23 @@ function Az-BatGit($path) {
 }
 function Az-Ricostruisci {
     # voce Z: copia completa da GitHub in C:\CASA\RUST_PROJECT_NUOVA (BAT\RICOSTRUISCI_DA_GITHUB.ps1, che chiede SI)
-    $lu = @('UFFICIO', 'SANGIORNO', 'CASA (prova a casa)', 'ALTRO (scrivo il nome)')
-    $i = Scegli-Lista 'RICOSTRUZIONE DA GITHUB: dove ti trovi? (serve al confronto dell''impronta)' $lu
-    if ($i -lt 0) { return 1 }
-    $luogo = @('UFFICIO', 'SANGIORNO', 'PROVA_CASA')[[Math]::Min($i, 2)]
-    if ($i -eq 3) { $luogo = (Read-Host 'Nome del luogo (lettere e numeri)').Trim().ToUpper(); if ($luogo -eq '') { return 1 } }
+    # il luogo e' quello del PC (fissato al primo avvio); a casa la copia e' una prova (PROVA_CASA)
+    $luogo = $Luogo; if ($luogo -eq 'CASA') { $luogo = 'PROVA_CASA' }
+    if (-not $luogo) {
+        $lu = @('UFFICIO', 'SANGIORNO', 'CASA (prova a casa)', 'ALTRO (scrivo il nome)')
+        $i = Scegli-Lista 'RICOSTRUZIONE DA GITHUB: dove ti trovi? (serve al confronto dell''impronta)' $lu
+        if ($i -lt 0) { return 1 }
+        $luogo = @('UFFICIO', 'SANGIORNO', 'PROVA_CASA')[[Math]::Min($i, 2)]
+        if ($i -eq 3) { $luogo = (Read-Host 'Nome del luogo (lettere e numeri)').Trim().ToUpper(); if ($luogo -eq '') { return 1 } }
+    }
     return (Esegui-Script 'RICOSTRUISCI_DA_GITHUB.ps1' @('-Luogo', $luogo))
 }
 function Az-Hash($azione) {
     # impronta del progetto (95_HASH\HASH_RUST.ps1): Genera = a casa (originale); Verifica = su un PC ospite, confronta con HASH_RUST_CASA.txt
     $luogo = 'CASA'
-    if ($azione -eq 'Verifica') {
+    # Verifica: il luogo e' quello del PC (fissato al primo avvio); si chiede solo se non e' noto o se si e' a casa
+    if ($azione -eq 'Verifica' -and $Luogo -and $Luogo -ne 'CASA') { $luogo = $Luogo }
+    elseif ($azione -eq 'Verifica') {
         $lu = @('UFFICIO', 'SANGIORNO', 'ALTRO (scrivo il nome)')
         $i = Scegli-Lista 'VERIFICA HASH: dove ti trovi?' $lu
         if ($i -lt 0) { return 1 }
@@ -634,7 +643,7 @@ function Mostra($pila, $voci, $sel, $in) {
     Write-Host 'CARTELLA:' -ForegroundColor DarkYellow
     Write-Host ('  ' + (Accorcia $nodo ($w - 2))) -ForegroundColor Cyan
     Write-Host 'LOG:' -ForegroundColor DarkYellow
-    Write-Host ('  ' + (Accorcia (Join-Path $Radice 'LOG\NAVIGATORE_LOG.txt') ($w - 2))) -ForegroundColor Cyan
+    Write-Host ('  ' + (Accorcia $NavLog ($w - 2))) -ForegroundColor Cyan
     Write-Host $stelle -ForegroundColor Yellow
     Write-Host ('  {0}  |  {1}  ' -f $etich, $titolo) -ForegroundColor $fg -BackgroundColor $col
     Write-Host ''
@@ -693,6 +702,21 @@ function Prossimo([object[]]$voci, [int]$da, [int]$verso) {
     }
     return $da
 }
+
+# ---------------------------------------------------------------- luogo di questo PC
+# Al primo avvio su un PC si chiede dove ci si trova e si scrive in LOG\LUOGO_<PC>.txt (BAT\LUOGO_LOG.ps1, un solo posto):
+# da li' il nome del registro (NAVIGATORE_CASA_LOG.MD, NAVIGATORE_UFFICIO_LOG.MD, ...) e il luogo delle voci HASH e Z.
+if (Test-Path -LiteralPath $LuogoLog) {
+    $Luogo = & $LuogoLog -Radice $Radice -SoloLuogo
+    if (-not $Luogo -and -not $Simula) {
+        $lu = @('CASA', 'UFFICIO', 'SANGIORNO', 'ALTRO (scrivo il nome)')
+        $i = Scegli-Lista ("PRIMO AVVIO SU QUESTO PC ($env:COMPUTERNAME): dove ti trovi? Il nome va nel log del navigatore") $lu
+        $nuovo = ''
+        if ($i -ge 0 -and $i -lt 3) { $nuovo = $lu[$i] } elseif ($i -eq 3) { $nuovo = (Read-Host 'Nome del luogo (lettere, numeri e _)').Trim().ToUpper() }
+        if ($nuovo -match '^[A-Z0-9_]{2,20}$') { $null = & $LuogoLog -Radice $Radice -Imposta $nuovo; $Luogo = $nuovo }
+    }
+    $NavLog = & $LuogoLog -Radice $Radice
+} else { Write-Host 'Manca BAT\LUOGO_LOG.ps1: il log prende il nome del PC.' -ForegroundColor Yellow }
 
 # ---------------------------------------------------------------- ciclo principale
 $pila = New-Object System.Collections.Generic.List[string]

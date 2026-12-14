@@ -27,7 +27,7 @@ REM  i salvataggi dei crate, TUTTO e A non le includono.
 REM  Il crate NN_XXXX contiene i suoi micro annidati. La radice contiene anche .git; ogni cartella con una repository propria porta con se' il suo .git.
 REM
 REM  LOG: LOG\SALVATAGGI_LOCALI\SALV_<NOME>_<data>_<ora>_LOG.txt, uno per esecuzione;
-REM  riga INIZIO/FINE in LOG\NAVIGATORE_LOG.txt. Il log si apre con il Blocco note.
+REM  riga INIZIO/FINE in LOG\NAVIGATORE_<LUOGO>_LOG.MD. Il log si apre con il Blocco note.
 REM  CODICE DI USCITA: 0 OK, 1 OK con avvisi, 2 ERRORE
 REM ======================================================================================
 SETLOCAL DISABLEDELAYEDEXPANSION
@@ -103,7 +103,9 @@ SET "OUT=%DEST%\%NOME%_Backup_%TODAY%"
 SET "LOGDIR=%RADICE%\LOG\SALVATAGGI_LOCALI"
 IF NOT EXIST "%LOGDIR%\" MKDIR "%LOGDIR%"
 SET "LOG=%LOGDIR%\SALV_%NOME%_%STAMP%_LOG.txt"
-SET "NAVLOG=%RADICE%\LOG\NAVIGATORE_LOG.txt"
+REM registro del luogo (LOG\NAVIGATORE_<LUOGO>_LOG.MD): il nome lo da BAT\LUOGO_LOG.ps1, un solo posto
+SET "NAVLOG=%RADICE%\LOG\NAVIGATORE_%COMPUTERNAME%_LOG.MD"
+FOR /F "delims=" %%I IN ('powershell -NoProfile -ExecutionPolicy Bypass -File "%RADICE%\BAT\LUOGO_LOG.ps1" -Radice "%RADICE%"') DO SET "NAVLOG=%%I"
 SET "ESCLM=-x!98_TARGET\* -x!SALVATAGGI\* -x!LOG\* -xr!target -xr!BACKUP_* -xr!*.ldb -xr!*.laccdb"
 SET "ESCL=%ESCLM% -xr!MDB"
 SET "AVVISI=0"

@@ -39,7 +39,7 @@ function Chiudi() {
     $rc = 0; if ($script:Avv -gt 0) { $rc = 1 }; if ($script:Err -gt 0) { $rc = 2 }
     Log "RIEPILOGO: errori $($script:Err), avvisi $($script:Avv)"
     Log ('ESITO: {0}' -f @('OK', 'OK CON AVVISI', 'ERRORE')[$rc])
-    Add-Content -Path (Join-Path $Radice 'LOG\NAVIGATORE_LOG.txt') -Value ('{0} RICOSTRUISCI_DA_GITHUB esito={1} log={2}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $rc, $Log) -Encoding UTF8
+    Add-Content -Path (& (Join-Path $Radice 'BAT\LUOGO_LOG.ps1') -Radice $Radice) -Value ('{0} RICOSTRUISCI_DA_GITHUB esito={1} log={2}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $rc, $Log) -Encoding UTF8
     exit $rc
 }
 function Clona-O-Aggiorna($url, $dir, $nome) {

@@ -5,6 +5,7 @@ Va letto per primo a ogni sessione. Le attività concluse sono in `DONE.md`. Le 
 Aggiornato: 2026-12-12 — **F1-F6 concluse; repository separate su GitHub in corso (8 inviate); prossima fase: F7 (micro pilota).**
 
 ## ATTIVE
+- **Navigatore in ufficio (2026-12-14):** per avere il bat che si scarica da solo serve il **commit e push della radice e di `RUST_95_HASH`, `RUST_01_MASTER_PLAN`** (solo con `SI`): finché non c'è, su GitHub manca `BAT\LUOGO_LOG.ps1` (lo scarico lo segnala come avviso e il navigatore usa il nome del PC per il log). In ufficio la Z resterà "con differenze" finché i micro non sono su GitHub (vedi NOTE, repository da creare).
 - Nessuna in corso. Prossimo passo: F7.
 - **MASTER RUST GENERALE (`99_MASTER\master`): primo scheletro da controllare insieme**; difetti e miglioramenti in `99_MASTER\TODO.md` (12 punti).
 - **Da provare a video: menu `H` voce 1 SALVA SU GIT** (elenco ad albero con lo stato, progetto = macro con i micro, push solo con SI) e voci 4-5 REPORT COMMIT e REPORT PUSH. Bat git delle cartelle: da Esplora risorse e dal navigatore (dentro una cartella, voce `G`).

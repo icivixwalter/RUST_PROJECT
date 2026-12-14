@@ -17,7 +17,7 @@
    Il testo delle idee non cambia; tra un blocco e l'altro resta una sola riga vuota. Dentro i blocchi ``` i "#" non sono titoli.
  Sicurezza: controlla che nessuna riga di testo vada persa; prima di scrivere salva una copia in
    SALVATAGGI\RADICE_Backup\README_APPUNTI_PERSONALI_<data_ora>.md (non si cancella nulla). Con -Prova non scrive il file:
-   mette il risultato nel log. Log: LOG\APPUNTI\APP_<data_ora>_LOG.txt e riga in LOG\NAVIGATORE_LOG.txt.
+   mette il risultato nel log. Log: LOG\APPUNTI\APP_<data_ora>_LOG.txt e riga in LOG\NAVIGATORE_<LUOGO>_LOG.MD.
  Uscita: 0 riordinato o gia' in ordine, 2 errore (file non toccato).
 #>
 param([switch]$Prova, [string]$File = '')
@@ -28,7 +28,7 @@ $Stamp  = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $LogDir = Join-Path $Radice 'LOG\APPUNTI'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $Log    = Join-Path $LogDir "APP_${Stamp}_LOG.txt"
-$NavLog = Join-Path $Radice 'LOG\NAVIGATORE_LOG.txt'
+$NavLog = & (Join-Path $Radice 'BAT\LUOGO_LOG.ps1') -Radice $Radice   # registro del luogo: LOG\NAVIGATORE_<LUOGO>_LOG.MD
 $Utf8   = New-Object System.Text.UTF8Encoding($false)
 function Log($m) { $l = '[{0}] {1}' -f (Get-Date -Format 'HH:mm:ss'), $m; Write-Host $l; Add-Content -Path $Log -Value $l -Encoding UTF8 }
 function Chiudi($rc, $esito) {

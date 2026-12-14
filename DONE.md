@@ -3,6 +3,12 @@
 Voci nuove in cima. Le liste del vecchio progetto Access sono in `AA_ARCHIVIO_ACCESS\MSYS_ACCESS_2026-12-12\DONE_MSYS_ACCESS.md`.
 
 
+## RUST - navigatore: avvio da una cartella qualunque e registro per luogo; diagnosi dello scarico in ufficio (2026-12-14)
+- **Diagnosi ufficio** (registro dell'ufficio, riprodotto a casa con la voce `Z` in una cartella di prova): i 224 file scaricati da GitHub sono **identici** all'originale; i 126 mancanti sono tutti dei 13 micro che su GitHub non esistono ancora (`RUST_04_AUTO`, `04_IMU`, `04_SPES`, `04_TARI`, `04_ASSI`, `04_BOLL`, `04_LIBR`, `06_MANU`, `06_PATR`, e i 4 di `05_COND` non creati). Da qui la verifica HASH = 1 (DIFFERENZE, solo `MANCA QUI`) e il controllo del catalogo = 1 (solo avvisi, cartelle dei micro assenti). Nessun errore negli script.
+- `NAVIGATORE_RUST.bat`: se non sta nella cartella madre crea `C:\CASA\RUST_PROJECT\BAT` e vi scarica da GitHub `NAVIGATORE.ps1`, `LUOGO_LOG.ps1`, `RICOSTRUISCI_DA_GITHUB.ps1` (mai su una copia git), poi avvia il navigatore. Provato in una cartella di prova (creazione, scarico, secondo avvio).
+- Registro del navigatore per luogo: `LOG\NAVIGATORE_<LUOGO>_LOG.MD`, nome dato solo da `BAT\LUOGO_LOG.ps1` (luogo in `LOG\LUOGO_<PC>.txt`, chiesto al primo avvio); allineati navigatore, 8 script di `BAT`, `SALVATAGGIO_LOCALE_7ZIP.BAT`, `RICOSTRUISCI_DA_GITHUB.ps1`, `95_HASH\HASH_RUST.ps1` (con ripiego sul nome vecchio per le copie senza lo script). Voci HASH e `Z` usano il luogo del PC senza richiederlo. Registri esistenti rinominati (contenuto intatto): `NAVIGATORE_LOG.txt` → `NAVIGATORE_CASA_LOG.MD`, `NAVIGATORE_LOG_UFFICIO.txt` → `NAVIGATORE_UFFICIO_LOG.MD`. Regole: `NAVIGATORE.md` (sezione Avvio su un PC nuovo), `PROCESSO.md` (Log, Ricostruzione).
+
+
 ## RUST - 04_SPES: database rinominato e scritto nel catalogo (2026-12-13)
 - Su richiesta dell'utente: `04_CASA\04_SPES\MDB\04_SPES.MDB` → `04_SPES_GE_CASA.mdb` (regola `NOMI.md`; nessun file di blocco, impronta invariata). `03_CODICI\CODICI.csv`: `DatabaseAccess` di `SPES` = `04_SPES_GE_CASA.mdb` (solo il nome: lo scanner confronta il nome del file; la cartella è sempre `MDB` del micro). Rigenerati raccordi (`CODICI_SPES.MD`), `03_CODICI.mdb` (22 righe, OK) e master plan; test di `base_catalogo` verdi.
 

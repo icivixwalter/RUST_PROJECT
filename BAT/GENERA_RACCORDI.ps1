@@ -6,7 +6,7 @@
  Avvisi: cartella o crate non ancora creati (il micro e' solo proposto).
  Genera un raccordo solo dove la cartella esiste. Un CODICI_<COD>.MD che non porta l'intestazione GENERATO
  (cioe' scritto a mano) non si tocca. I raccordi non si modificano a mano: si cambia il csv.
- Log: LOG\RACCORDI\RAC_<data_ora>_LOG.txt e riga in LOG\NAVIGATORE_LOG.txt. Uscita: 0 OK, 1 avvisi, 2 errore.
+ Log: LOG\RACCORDI\RAC_<data_ora>_LOG.txt e riga in LOG\NAVIGATORE_<LUOGO>_LOG.MD. Uscita: 0 OK, 1 avvisi, 2 errore.
 #>
 param([switch]$SoloControlli)
 $ErrorActionPreference = 'Stop'
@@ -16,7 +16,7 @@ $Stamp  = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $LogDir = Join-Path $Radice 'LOG\RACCORDI'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $Log    = Join-Path $LogDir "RAC_${Stamp}_LOG.txt"
-$NavLog = Join-Path $Radice 'LOG\NAVIGATORE_LOG.txt'
+$NavLog = & (Join-Path $Radice 'BAT\LUOGO_LOG.ps1') -Radice $Radice   # registro del luogo: LOG\NAVIGATORE_<LUOGO>_LOG.MD
 $script:Err = 0; $script:Avv = 0
 function Log($m) { $l = '[{0}] {1}' -f (Get-Date -Format 'HH:mm:ss'), $m; Write-Host $l; Add-Content -Path $Log -Value $l -Encoding UTF8 }
 function Errore($m) { $script:Err++; Log "ERRORE: $m" }

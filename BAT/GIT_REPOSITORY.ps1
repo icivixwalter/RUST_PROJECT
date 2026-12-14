@@ -22,7 +22,7 @@
  ReportPush: i push dal piu' recente (letti dal reflog del ramo remoto, "update by push"): push a meno di 5 minuti l'uno dall'altro = COLLETTIVO.
    -Quanti = quanti gruppi mostrare (15). Il report resta anche nel log LOG\GIT.
  Commit: git add -A e git commit nelle repository con modifiche; rifiuta se il blocco di ignore manca (si rischierebbe di registrare una repository dentro l'altra).
- Log: LOG\GIT\GIT_<azione>_<data_ora>_LOG.txt e riga in LOG\NAVIGATORE_LOG.txt. Uscita: 0 OK, 1 avvisi o nulla da fare, 2 errore.
+ Log: LOG\GIT\GIT_<azione>_<data_ora>_LOG.txt e riga in LOG\NAVIGATORE_<LUOGO>_LOG.MD. Uscita: 0 OK, 1 avvisi o nulla da fare, 2 errore.
 #>
 param(
     [Parameter(Mandatory = $true)][ValidateSet('Stato', 'Inizializza', 'Remote', 'Crea', 'GitHub', 'Salva', 'Commit', 'Push', 'Pull', 'ReportCommit', 'ReportPush')][string]$Azione,
@@ -35,7 +35,7 @@ $Stamp  = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $LogDir = Join-Path $Radice 'LOG\GIT'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $Log    = Join-Path $LogDir "GIT_${Azione}_${Stamp}_LOG.txt"
-$NavLog = Join-Path $Radice 'LOG\NAVIGATORE_LOG.txt'
+$NavLog = & (Join-Path $Radice 'BAT\LUOGO_LOG.ps1') -Radice $Radice   # registro del luogo: LOG\NAVIGATORE_<LUOGO>_LOG.MD
 $script:Err = 0; $script:Avv = 0
 function Log($m) { $l = '[{0}] {1}' -f (Get-Date -Format 'HH:mm:ss'), $m; Write-Host $l; Add-Content -Path $Log -Value $l -Encoding UTF8 }
 function Errore($m) { $script:Err++; Log "ERRORE: $m" }

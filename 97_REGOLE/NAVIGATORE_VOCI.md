@@ -82,4 +82,4 @@ La colonna **Voce** dice dove si trova: `R 1` = menu `R`, voce 1; `rapida M` = a
 | `L > cartella R` | Mostra il raccordo CODICI_<COD>.MD | solo se la cartella è nel catalogo | - | - | - | - |
 | `L > cartella N` | Nuovo micro dentro <COD> | solo nei macro 04-09 e nel livello 96 | `BAT\NUOVO_MICRO.ps1` | - | sì | - |
 
-File di `BAT` che il navigatore non richiama: `ZIP_7ZIP_INCREMENTALE_{CRIPTA+DECODIFICA_INTERNO}.BAT`, `Zip_N70_CREA_ElencoFile.bat`, `Zip_N70_CRIPTA.bat`, `Zip_N70_DECODIFICA.bat`.
+File di `BAT` che il navigatore non richiama: `LUOGO_LOG.ps1`, `ZIP_7ZIP_INCREMENTALE_{CRIPTA+DECODIFICA_INTERNO}.BAT`, `Zip_N70_CREA_ElencoFile.bat`, `Zip_N70_CRIPTA.bat`, `Zip_N70_DECODIFICA.bat`.

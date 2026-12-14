@@ -4,7 +4,7 @@
  Errori: cartella di un ATTIVO mancante; Cargo.toml mancante o con nome del crate diverso dal catalogo;
    cartella di livello (NN_XXXX) presente su disco ma assente dal catalogo; CLAUDE.md, TODO.md o DONE.md mancanti in un ATTIVO.
  Avvisi: cartella, Cargo.toml o crate mancanti per un PROPOSTO / DA_COSTRUIRE (non ancora creato); crate non nel workspace.
- Log: LOG\LIVELLI\LIV_<data_ora>_LOG.txt e riga in LOG\NAVIGATORE_LOG.txt. Uscita: 0 OK, 1 avvisi, 2 errore.
+ Log: LOG\LIVELLI\LIV_<data_ora>_LOG.txt e riga in LOG\NAVIGATORE_<LUOGO>_LOG.MD. Uscita: 0 OK, 1 avvisi, 2 errore.
 #>
 $ErrorActionPreference = 'Stop'
 $Radice = Split-Path -Parent $PSScriptRoot
@@ -13,7 +13,7 @@ $Stamp  = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $LogDir = Join-Path $Radice 'LOG\LIVELLI'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $Log    = Join-Path $LogDir "LIV_${Stamp}_LOG.txt"
-$NavLog = Join-Path $Radice 'LOG\NAVIGATORE_LOG.txt'
+$NavLog = & (Join-Path $Radice 'BAT\LUOGO_LOG.ps1') -Radice $Radice   # registro del luogo: LOG\NAVIGATORE_<LUOGO>_LOG.MD
 $script:Err = 0; $script:Avv = 0
 function Log($m) { $l = '[{0}] {1}' -f (Get-Date -Format 'HH:mm:ss'), $m; Write-Host $l; Add-Content -Path $Log -Value $l -Encoding UTF8 }
 function Errore($m) { $script:Err++; Log "ERRORE: $m" }

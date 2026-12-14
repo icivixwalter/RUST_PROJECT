@@ -8,7 +8,7 @@
  - Usa DAO (DAO.DBEngine.120, ACE 64 bit). Il .mdb e' una vista di lavoro: la fonte in git e' CODICI.csv.
  - Se il .mdb esiste e non si passa -Ricrea: non tocca nulla (esito 1).
  - Con -Ricrea il vecchio .mdb NON si cancella: va in SALVATAGGI\03_CODICI_Backup\03_CODICI_<data_ora>.mdb.
- - Log: LOG\CATALOGO\CAT_<data_ora>_LOG.txt e una riga in LOG\NAVIGATORE_LOG.txt.
+ - Log: LOG\CATALOGO\CAT_<data_ora>_LOG.txt e una riga in LOG\NAVIGATORE_<LUOGO>_LOG.MD.
  - Uscita: 0 OK, 1 avviso o nulla da fare, 2 errore.
 #>
 param([switch]$Ricrea)
@@ -21,7 +21,7 @@ $Stamp  = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $LogDir = Join-Path $Radice 'LOG\CATALOGO'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $Log    = Join-Path $LogDir "CAT_${Stamp}_LOG.txt"
-$NavLog = Join-Path $Radice 'LOG\NAVIGATORE_LOG.txt'
+$NavLog = & (Join-Path $Radice 'BAT\LUOGO_LOG.ps1') -Radice $Radice   # registro del luogo: LOG\NAVIGATORE_<LUOGO>_LOG.MD
 function Log($m) { $l = '[{0}] {1}' -f (Get-Date -Format 'HH:mm:ss'), $m; Write-Host $l; Add-Content -Path $Log -Value $l -Encoding UTF8 }
 function Chiudi($rc, $esito) {
     Log "ESITO: $esito"
