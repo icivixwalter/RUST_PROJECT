@@ -6,8 +6,8 @@ Aggiornato: 2026-12-14. **F1-F6 concluse; repository separate su GitHub in corso
 
 ## ATTIVE
 Al massimo 3, con l'argomento tra parentesi quadre.
-- **[GIT E GITHUB] Commit e push in sospeso** (solo con `SI`): le modifiche del 2026-12-14 (salvataggio, navigatore, regole, DONE/TODO per argomento) e, per il navigatore in ufficio, la radice, `RUST_95_HASH` e `RUST_01_MASTER_PLAN`. Finché non c'è il push, su GitHub manca `BAT\LUOGO_LOG.ps1` (lo scarico lo segnala come avviso e il navigatore usa il nome del PC per il log).
-- **[SALVATAGGI E LOG] Prova dal navigatore** del 2026-12-14: domanda del luogo all'avvio; tasto `T` con la riga HASH nel file del giro; selezione con `G` (il file si riscrive con le sole cartelle scelte); tasto `L`.
+- **[GIT E GITHUB] Commit e push delle modifiche fatte dopo le 23:27 del 2026-12-14** (riepilogo `GIT_CASA_LOG.MD`, blocco HASH del salvataggio, regole, DONE/TODO). Prima un salvataggio con T, che rigenera l'impronta; poi menu `H`, voce 1, T. È la prima prova vera di `GIT_CASA_LOG.MD` con commit e push.
+- **[SALVATAGGI E LOG] Resta da provare dal navigatore:** selezione con `G` (il file del giro si riscrive con le sole cartelle scelte) e tasto `L`. Fatti il 2026-12-14: domanda del luogo e tasto `T` con il blocco HASH.
 - **[CODICE RUST E MASTER] MASTER RUST GENERALE (`99_MASTER\master`): primo scheletro da controllare insieme**; difetti e miglioramenti in `99_MASTER\TODO.md` (12 punti).
 
 ## TODO (per argomento)

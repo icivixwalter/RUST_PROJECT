@@ -23,6 +23,8 @@
    -Quanti = quanti gruppi mostrare (15). Il report resta anche nel log LOG\GIT.
  Commit: git add -A e git commit nelle repository con modifiche; rifiuta se il blocco di ignore manca (si rischierebbe di registrare una repository dentro l'altra).
  Log: LOG\GIT\GIT_<azione>_<data_ora>_LOG.txt e riga in LOG\NAVIGATORE_<LUOGO>_LOG.MD. Uscita: 0 OK, 1 avvisi o nulla da fare, 2 errore.
+ Riepilogo di Salva (2026-12-14): LOG\GIT\GIT_<LUOGO>_LOG.MD, riscritto da zero a ogni Salva, una riga per repository con commit e push
+   (quelle senza niente da fare in una riga sola), l'esito e in fondo gli avvisi e gli errori; alla fine si apre nel Blocco note (non con -SiPush, le prove).
 #>
 param(
     [Parameter(Mandatory = $true)][ValidateSet('Stato', 'Inizializza', 'Remote', 'Crea', 'GitHub', 'Salva', 'Commit', 'Push', 'Pull', 'ReportCommit', 'ReportPush')][string]$Azione,
@@ -37,14 +39,61 @@ New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $Log    = Join-Path $LogDir "GIT_${Azione}_${Stamp}_LOG.txt"
 $NavLog = & (Join-Path $Radice 'BAT\LUOGO_LOG.ps1') -Radice $Radice   # registro del luogo: LOG\NAVIGATORE_<LUOGO>_LOG.MD
 $script:Err = 0; $script:Avv = 0
+$Inizio = Get-Date
+# esito di commit e push per repository (per il riepilogo di Salva) e testo di avvisi ed errori
+$script:Esiti = [ordered]@{}
+$script:Note = New-Object System.Collections.Generic.List[string]
 function Log($m) { $l = '[{0}] {1}' -f (Get-Date -Format 'HH:mm:ss'), $m; Write-Host $l; Add-Content -Path $Log -Value $l -Encoding UTF8 }
-function Errore($m) { $script:Err++; Log "ERRORE: $m" }
-function Avviso($m) { $script:Avv++; Log "AVVISO: $m" }
+function Errore($m) { $script:Err++; $script:Note.Add("ERRORE: $m"); Log "ERRORE: $m" }
+function Avviso($m) { $script:Avv++; $script:Note.Add("AVVISO: $m"); Log "AVVISO: $m" }
+function Esito($nome, $campo, $testo) {
+    # segna per il riepilogo cosa e' successo a una repository: campo Commit o Push
+    if (-not $script:Esiti.Contains($nome)) { $script:Esiti[$nome] = [ordered]@{ Commit = '-'; Push = '-' } }
+    $script:Esiti[$nome][$campo] = $testo
+}
+function Scrivi-RiepilogoGit($e) {
+    # LOG\GIT\GIT_<LUOGO>_LOG.MD: riscritto da zero a ogni Salva (lo storico resta nei log con la data e nel registro); poi si apre
+    $luogo = ([IO.Path]::GetFileNameWithoutExtension($NavLog)) -replace '^NAVIGATORE_', '' -replace '_LOG$', ''
+    $f = Join-Path $LogDir ('GIT_{0}_LOG.MD' -f $luogo)
+    $sep = '=' * 71
+    $att = @(); $nulla = @()
+    foreach ($k in $script:Esiti.Keys) {
+        $v = $script:Esiti[$k]
+        if ($v.Commit -in @('-', 'niente') -and $v.Push -in @('-', 'niente')) { $nulla += $k } else { $att += $k }
+    }
+    $nc = @($script:Esiti.Values | Where-Object { $_.Commit -match '^[0-9a-f]{7,}' }).Count
+    $np = @($script:Esiti.Values | Where-Object { $_.Push -eq 'OK' }).Count
+    $msg = if ($Messaggio.Trim()) { $Messaggio } else { '(nessuno: niente commit, solo push)' }
+    $sel = if ($Tutte) { 'T (tutte le repository)' } else { $Cartella }
+    $t = @("# GIT - ultimo SALVA SU GIT ($luogo)", '',
+        "Riscritto da zero a ogni SALVA SU GIT. Lo storico resta nei log LOG\GIT\GIT_Salva_*_LOG.txt e in LOG\NAVIGATORE_${luogo}_LOG.MD (97_REGOLE\PROCESSO.md, sezione Git).", '',
+        '```text', $sep,
+        ('{0}  SALVA SU GIT  PC {1}  selezione: {2}' -f $Inizio.ToString('yyyy MM dd  HH:mm:ss'), $env:COMPUTERNAME, $sel),
+        "messaggio: $msg", $sep, '',
+        ('{0,-22} {1,-24} {2}' -f 'REPOSITORY', 'COMMIT', 'PUSH'),
+        ('{0,-22} {1,-24} {2}' -f '----------', '------', '----'))
+    # prima le repository con un commit, un push o un errore, poi quelle saltate
+    $conta = { param($k) $v = $script:Esiti[$k]; ($v.Commit -match '^[0-9a-f]{7,}|ERRORE') -or ($v.Push -match '^OK$|ERRORE') }
+    $prima = @($att | Where-Object { & $conta $_ }); $dopo = @($att | Where-Object { -not (& $conta $_) })
+    foreach ($k in $prima) { $v = $script:Esiti[$k]; $t += '{0,-22} {1,-24} {2}' -f $k, $v.Commit, $v.Push }
+    if ($prima.Count -and $dopo.Count) { $t += '' }
+    foreach ($k in $dopo) { $v = $script:Esiti[$k]; $t += '{0,-22} {1,-24} {2}' -f $k, $v.Commit, $v.Push }
+    if ($nulla.Count) { $t += ''; $t += ('niente da fare ({0}): {1}' -f $nulla.Count, ($nulla -join ', ')) }
+    $t += ''; $t += '-' * 71
+    $t += ('commit fatti: {0}   push riusciti: {1}   errori: {2}' -f $nc, $np, $script:Err)
+    $t += "ESITO: $e"
+    $t += $sep; $t += '```'
+    if ($script:Note.Count) { $t += ''; $t += '## Avvisi ed errori'; $t += ''; $t += '```text'; $t += $script:Note; $t += '```' }
+    Set-Content -Path $f -Value $t -Encoding UTF8
+    Log "riepilogo: $f"
+    if (-not $SiPush) { Start-Process notepad.exe -ArgumentList ('"' + $f + '"') }
+}
 function Chiudi() {
     $rc = 0; if ($script:Avv -gt 0) { $rc = 1 }; if ($script:Err -gt 0) { $rc = 2 }
     $e = @('OK', 'OK CON AVVISI O NIENTE DA FARE', 'ERRORE')[$rc]
     Log "RIEPILOGO: errori $($script:Err), avvisi $($script:Avv)"
     Log "ESITO: $e"
+    if ($Azione -eq 'Salva') { Scrivi-RiepilogoGit $e }
     Add-Content -Path $NavLog -Value ('{0} GIT_REPOSITORY azione={1} esito={2} log={3}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Azione, $rc, $Log) -Encoding UTF8
     exit $rc
 }
@@ -128,45 +177,46 @@ function Fai-Commit {
         if ($rep.Nome -eq 'RUST_95_HASH' -and (Test-Path -LiteralPath (Join-Path $rep.Dir 'HASH_RUST.ps1'))) {
             # il file hash si crea a ogni salvataggio (le altre repository sono gia' state salvate: l'impronta registra i loro commit)
             & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rep.Dir 'HASH_RUST.ps1') -Azione Genera -Luogo $Luogo -Radice $Radice | ForEach-Object { Log "    hash: $_" }
-            if ($LASTEXITCODE -ne 0) { Errore 'RUST_95_HASH: generazione del file hash fallita: commit non fatto'; continue }
+            if ($LASTEXITCODE -ne 0) { Errore 'RUST_95_HASH: generazione del file hash fallita: commit non fatto'; Esito $rep.Nome 'Commit' 'ERRORE (hash)'; continue }
         }
-        if (-not (Ha-Git $rep)) { Avviso "$($rep.Nome): nessuna repository: eseguire prima Inizializza"; continue }
-        $m = Ignore-Ok $rep; if ($m) { Errore "$($rep.Nome): $m"; continue }
+        if (-not (Ha-Git $rep)) { Avviso "$($rep.Nome): nessuna repository: eseguire prima Inizializza"; Esito $rep.Nome 'Commit' 'nessuna repository'; continue }
+        $m = Ignore-Ok $rep; if ($m) { Errore "$($rep.Nome): $m"; Esito $rep.Nome 'Commit' 'ERRORE (.gitignore)'; continue }
         $s = G $rep.Dir @('status', '--porcelain')
-        if (@($s.Out | Where-Object { $_ }).Count -eq 0) { Log "$($rep.Nome): niente da commitare"; $script:Avv++; continue }
+        if (@($s.Out | Where-Object { $_ }).Count -eq 0) { Log "$($rep.Nome): niente da commitare"; $script:Avv++; Esito $rep.Nome 'Commit' 'niente'; continue }
         $a = G $rep.Dir @('add', '-A')
-        if ($a.Rc -ne 0) { Errore "$($rep.Nome): git add fallito: $($a.Out -join ' ')"; continue }
+        if ($a.Rc -ne 0) { Errore "$($rep.Nome): git add fallito: $($a.Out -join ' ')"; Esito $rep.Nome 'Commit' 'ERRORE (add)'; continue }
         $c = G $rep.Dir @('commit', '-m', $Messaggio)
-        if ($c.Rc -eq 0) { $h = (G $rep.Dir @('rev-parse', '--short', 'HEAD')).Out[0]; Log "$($rep.Nome): commit $h  ($(@($s.Out | Where-Object { $_ }).Count) voci)" }
-        else { Errore "$($rep.Nome): commit fallito: $($c.Out -join ' | ')" }
+        $n = @($s.Out | Where-Object { $_ }).Count
+        if ($c.Rc -eq 0) { $h = (G $rep.Dir @('rev-parse', '--short', 'HEAD')).Out[0]; Log "$($rep.Nome): commit $h  ($n voci)"; Esito $rep.Nome 'Commit' ("$h ($n file)") }
+        else { Errore "$($rep.Nome): commit fallito: $($c.Out -join ' | ')"; Esito $rep.Nome 'Commit' 'ERRORE' }
     }
 }
 function Fai-Push {   # mai --force; chiede sempre SI (salvo -SiPush nelle prove)
     $da = @(); $mancanti = @(); $pr = $null
     $env:GIT_TERMINAL_PROMPT = '0'   # nessuna richiesta di password a meta' controllo
     foreach ($rep in $selezione) {
-        if (-not (Ha-Git $rep)) { Avviso "$($rep.Nome): nessuna repository: saltata"; continue }
+        if (-not (Ha-Git $rep)) { Avviso "$($rep.Nome): nessuna repository: saltata"; Esito $rep.Nome 'Push' 'saltata (nessuna repository)'; continue }
         $o = G $rep.Dir @('remote', 'get-url', 'origin')
         if ($o.Rc -ne 0) {
             # micro o macro non ancora collegato: l'origin si collega da solo, con l'account di RUST_PROJECT (decisione dell'utente, 2026-12-13)
             if ($null -eq $pr) { $pr = Proprietario-Radice }
             $url = if ($UrlBase) { ($UrlBase.TrimEnd('/', '\') + '/' + $rep.Nome + '.git') } elseif ($pr) { 'https://github.com/{0}/{1}.git' -f $pr, $rep.Nome } else { '' }
-            if (-not $url) { Avviso "$($rep.Nome): nessun origin e account GitHub non trovato: saltata"; continue }
+            if (-not $url) { Avviso "$($rep.Nome): nessun origin e account GitHub non trovato: saltata"; Esito $rep.Nome 'Push' 'saltata (senza origin)'; continue }
             $a = G $rep.Dir @('remote', 'add', 'origin', $url)
-            if ($a.Rc -ne 0) { Errore "$($rep.Nome): origin non collegato: $($a.Out -join ' ')"; continue }
+            if ($a.Rc -ne 0) { Errore "$($rep.Nome): origin non collegato: $($a.Out -join ' ')"; Esito $rep.Nome 'Push' 'ERRORE (origin)'; continue }
             Log "$($rep.Nome): origin collegato da solo = $url"
             $o = G $rep.Dir @('remote', 'get-url', 'origin')
         }
-        if ($o.Out[0] -notmatch ('[/\\:]' + [regex]::Escape($rep.Nome) + '(\.git)?/?$')) { Errore "$($rep.Nome): origin e' $($o.Out[0]) e non una repository $($rep.Nome): push rifiutato (si rischia di inviare nella repository sbagliata; correggere origin a mano)"; continue }
+        if ($o.Out[0] -notmatch ('[/\\:]' + [regex]::Escape($rep.Nome) + '(\.git)?/?$')) { Errore "$($rep.Nome): origin e' $($o.Out[0]) e non una repository $($rep.Nome): push rifiutato (si rischia di inviare nella repository sbagliata; correggere origin a mano)"; Esito $rep.Nome 'Push' 'ERRORE (origin sbagliato)'; continue }
         $h = G $rep.Dir @('rev-parse', '--verify', '-q', 'HEAD')
-        if ($h.Rc -ne 0) { Avviso "$($rep.Nome): nessun commit: saltata"; continue }
+        if ($h.Rc -ne 0) { Avviso "$($rep.Nome): nessun commit: saltata"; Esito $rep.Nome 'Push' 'saltata (nessun commit)'; continue }
         $up = G $rep.Dir @('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}')
         $avanti = if ($up.Rc -eq 0) { [int](G $rep.Dir @('rev-list', '--count', '@{u}..HEAD')).Out[0] } else { [int](G $rep.Dir @('rev-list', '--count', 'HEAD')).Out[0] }
-        if ($avanti -eq 0) { Log "$($rep.Nome): niente da inviare"; continue }
+        if ($avanti -eq 0) { Log "$($rep.Nome): niente da inviare"; Esito $rep.Nome 'Push' 'niente'; continue }
         if ($up.Rc -ne 0) {
             # primo invio: la repository deve esistere su GitHub (questo script non la crea)
             $ls = G $rep.Dir @('ls-remote', 'origin')
-            if ($ls.Rc -ne 0) { $mancanti += $rep; continue }
+            if ($ls.Rc -ne 0) { $mancanti += $rep; Esito $rep.Nome 'Push' 'saltata (da creare su GitHub)'; continue }
         }
         $da += [pscustomobject]@{ Rep = $rep; Avanti = $avanti; Nuovo = ($up.Rc -ne 0) }
     }
@@ -181,11 +231,15 @@ function Fai-Push {   # mai --force; chiede sempre SI (salvo -SiPush nelle prove
     foreach ($d in $da) { Log ("    {0,-16} {1} commit{2}  ->  {3}" -f $d.Rep.Nome, $d.Avanti, $(if ($d.Nuovo) { ' (prima volta)' } else { '' }), (G $d.Rep.Dir @('remote', 'get-url', 'origin')).Out[0]) }
     if (-not $SiPush) {
         $r = Read-Host "PUSH di $($da.Count) repository: scrivi SI per procedere (altro = annulla)"
-        if ($r -cne 'SI') { Log 'push non fatto (senza SI): i commit restano locali, si inviano alla prossima volta'; $script:Avv++; return }
+        if ($r -cne 'SI') {
+            Log 'push non fatto (senza SI): i commit restano locali, si inviano alla prossima volta'; $script:Avv++
+            foreach ($d in $da) { Esito $d.Rep.Nome 'Push' 'non fatto (senza SI)' }
+            return
+        }
     }
     foreach ($d in $da) {
         $p = G $d.Rep.Dir @('push', '-u', 'origin', 'HEAD')   # mai --force
-        if ($p.Rc -eq 0) { Log "$($d.Rep.Nome): push OK" } else { Errore "$($d.Rep.Nome): push fallito: $($p.Out -join ' | ')" }
+        if ($p.Rc -eq 0) { Log "$($d.Rep.Nome): push OK"; Esito $d.Rep.Nome 'Push' 'OK' } else { Errore "$($d.Rep.Nome): push fallito: $($p.Out -join ' | ')"; Esito $d.Rep.Nome 'Push' 'ERRORE' }
     }
 }
 
