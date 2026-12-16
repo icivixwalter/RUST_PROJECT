@@ -19,7 +19,7 @@ Motivazioni e confronto con le regole Access: `PIANO_PROGETTO_RUST.md`, sezione 
 - Per il cliente si compila il master con le feature scelte (`97_REGOLE\CONSEGNA.md`).
 
 ## R4 Crate di base (`02_BASE`) e di libreria (`96_LIB`)
-- `96_LIB` contiene i wrapper di librerie esterne e DLL (`lib_<nome>`): dipendono solo dalla libreria esterna e da `02_BASE`, mai da un progetto. Spiegazione in `96_LIB\CLAUDE.md`.
+- `96_LIB` contiene i wrapper di librerie esterne e DLL (`lib_<nome>`): dipendono solo dalla libreria esterna e da `02_BASE`, mai da un progetto. Spiegazione in `97_REGOLE\LIB.md`.
 
 - `base_err` non dipende da niente; `base_log` dipende solo da `base_err`; gli altri `base_*` solo da `base_err` e `base_log`.
 - Tutti i log passano da `base_log` e finiscono in `<cartella del programma>\Logs\`.
@@ -28,14 +28,25 @@ Motivazioni e confronto con le regole Access: `PIANO_PROGETTO_RUST.md`, sezione 
 - Solo percorsi **relativi** alla cartella del programma, mai percorsi di altri progetti scritti nel codice.
 - Ogni crate ha la versione nel suo `Cargo.toml`; i crate che dipendono da `base_*` la leggono da `cargo metadata`.
 
+Crate di `02_BASE` (librerie comuni `base_<nome>`; nessun `base_*` dipende da un macro o da un micro):
+
+| Crate | Cosa fa |
+|---|---|
+| `base_err` | `Errore` (motivo + punto di chiamata) e `Risultato<T>` |
+| `base_log` | log su file per tipo e per giorno (da `Cls01_LOG`); i file vecchi si elencano, non si cancellano |
+| `base_config` | configurazione `chiave = valore` con sezioni |
+| `base_db` | trait `Database`, `con_transazione`, `ricollega_tutti`; nessun motore dentro (decisione D2) |
+| `base_catalogo` | lettura e controllo di `03_CODICI\CODICI.csv` |
+
+`02_BASE\TEMPLATE_MICRO` è il modello dei micro (non è un crate del workspace; si usa con `BAT\NUOVO_MICRO.ps1`).
+
 ## R5 Controllo prima dell'uso
 Prima di usare ciò che può mancare (database di un altro micro, tabella collegata, file) il codice lo controlla. Se manca o non è pronto: avviso, operazione annullata, il log registra il punto di chiamata. Nessun errore tecnico davanti all'utente.
 
 ## R6 Documentazione
-- Ogni livello ha `CLAUDE.md`, `TODO.md`, `DONE.md`; ogni micro anche `README_<COD>.MD` e `CODICI_<COD>.MD`.
+- **Un solo `CLAUDE.md`, un solo `TODO.md`, un solo `DONE.md`: quelli della radice** (decisione dell'utente, 2026-12-15: un `CLAUDE.md` in un livello Claude lo caricherebbe insieme a quello della radice). Ogni livello ha `TODO_<NN>_<COD>.md` e `DONE_<NN>_<COD>.md`, con il nome della sua cartella (`04_CASA\04_SPES\TODO_04_SPES.md`, `DONE_04_SPES.md`); ogni micro anche `README_<COD>.MD` e `CODICI_<COD>.MD`. Ciò che vale per un solo livello (scopo, librerie usate, eccezioni) sta nel suo `README_<COD>.MD`; una regola sta solo in `97_REGOLE`. `BAT\CONTROLLA_LIVELLI.ps1` segnala un `CLAUDE.md` fuori dalla radice.
 - **Una spiegazione in un solo posto**; altrove un link con una riga. Se serve a più micro sale al livello sopra; se serve a uno solo scende nel suo.
 - Il master plan (`01_MASTER_PLAN`) è **generato** dai sorgenti e non si modifica a mano.
-- `CLAUDE.md` di un micro contiene solo ciò che cambia rispetto al livello sopra.
 
 ## R7 Casa = sviluppo, ufficio = uso
 - Modifiche a codice, oggetti e documenti: **solo a casa**. In ufficio: uso, pull, nessun commit.
@@ -57,4 +68,4 @@ Prima di usare ciò che può mancare (database di un altro micro, tabella colleg
 2. Chi usa ciò che cambio? (catalogo, `cargo tree -i <crate>`)
 3. Salvataggio locale recente (`BAT\SALVATAGGIO_LOCALE_7ZIP.BAT`) e `git status` letto.
 4. Modifica, poi `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test`.
-5. Aggiorno `TODO.md`/`DONE.md` del micro, il catalogo se cambia un codice o una tabella, e il suo `README_<COD>.MD`.
+5. Aggiorno `TODO_<NN>_<COD>.md`/`DONE_<NN>_<COD>.md` del micro, il catalogo se cambia un codice o una tabella, e il suo `README_<COD>.MD`.

@@ -77,8 +77,7 @@ La colonna **Voce** dice dove si trova: `R 1` = menu `R`, voce 1; `rapida M` = a
 | `L > cartella M` | Apri la pagina di questa cartella nel master plan | sempre | `01_MASTER_PLAN\genera_master_plan.py` | python, browser | - | - |
 | `L > cartella G` | GIT di questa cartella: i bat GIT_*.BAT (stato, salva, pull, report, apri o crea su GitHub) | Get-ChildItem -LiteralPath $path -File -Filter 'GIT_*.BAT' -ErrorAction SilentlyContinue | - | - | - | - |
 | `L > cartella E` | Apri in Esplora risorse | sempre | - | Esplora risorse | - | - |
-| `L > cartella K` | Mostra CLAUDE.md | sempre | - | - | - | - |
-| `L > cartella D` | Mostra TODO.md | sempre | - | - | - | - |
+| `L > cartella D` | Mostra TODO_<cartella>.md | sempre | - | - | - | - |
 | `L > cartella R` | Mostra il raccordo CODICI_<COD>.MD | solo se la cartella è nel catalogo | - | - | - | - |
 | `L > cartella N` | Nuovo micro dentro <COD> | solo nei macro 04-09 e nel livello 96 | `BAT\NUOVO_MICRO.ps1` | - | sì | - |
 

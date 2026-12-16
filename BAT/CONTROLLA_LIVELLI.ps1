@@ -2,7 +2,7 @@
  CONTROLLA_LIVELLI.ps1 - confronta il catalogo (03_CODICI\CODICI.csv) con le cartelle su disco. Non modifica nulla.
  Uso:  powershell -NoProfile -ExecutionPolicy Bypass -File BAT\CONTROLLA_LIVELLI.ps1
  Errori: cartella di un ATTIVO mancante; Cargo.toml mancante o con nome del crate diverso dal catalogo;
-   cartella di livello (NN_XXXX) presente su disco ma assente dal catalogo; CLAUDE.md, TODO.md o DONE.md mancanti in un ATTIVO.
+   cartella di livello (NN_XXXX) presente su disco ma assente dal catalogo; TODO_<NN>_<COD>.md o DONE_<NN>_<COD>.md mancanti in un ATTIVO; un CLAUDE.md fuori dalla radice (ce n'e' uno solo).
  Avvisi: cartella, Cargo.toml o crate mancanti per un PROPOSTO / DA_COSTRUIRE (non ancora creato); crate non nel workspace.
  Log: LOG\LIVELLI\LIV_<data_ora>_LOG.txt e riga in LOG\NAVIGATORE_<LUOGO>_LOG.MD. Uscita: 0 OK, 1 avvisi, 2 errore.
 #>
@@ -49,9 +49,13 @@ foreach ($r in $righe) {
         $voce = $r.Cartella -replace '\\', '/'
         if ($cargoRadice -notmatch [regex]::Escape('"' + $voce + '"')) { Avviso "$($r.Livello)/$($r.Codice): $voce non e' tra i members del workspace" }
     }
-    foreach ($f in 'CLAUDE.md', 'TODO.md', 'DONE.md') {
+    $nomeCartella = Split-Path $r.Cartella -Leaf
+    foreach ($f in "TODO_$nomeCartella.md", "DONE_$nomeCartella.md") {
         if (-not (Test-Path -LiteralPath (Join-Path $dir $f))) { Manca $r "$f mancante in $($r.Cartella)" }
     }
+    # un solo CLAUDE.md, quello della radice (decisione dell'utente, 2026-12-15)
+    if (Test-Path -LiteralPath (Join-Path $dir 'CLAUDE.md')) { Errore "$($r.Livello)/$($r.Codice): CLAUDE.md in $($r.Cartella): ce n'e' uno solo, nella radice" }
+    foreach ($f in 'TODO.md', 'DONE.md') { if (Test-Path -LiteralPath (Join-Path $dir $f)) { Errore ("$($r.Livello)/$($r.Codice): $f in $($r.Cartella): nei livelli si chiama " + $f.Replace('.md', "_$nomeCartella.md")) } }
 }
 
 Log 'passo 2: cartelle di livello su disco che il catalogo non conosce'

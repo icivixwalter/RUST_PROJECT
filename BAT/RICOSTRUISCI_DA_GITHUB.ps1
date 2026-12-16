@@ -121,7 +121,7 @@ if ($mancano.Count -gt 0) { Errore ("membri del workspace mancanti ({0}): cargo 
 else { Log "membri del workspace: tutti presenti ($($membri.Count))" }
 # 4b. libreria esterna egui_custom (percorso relativo dal master): fuori da RUST_PROJECT, va copiata a parte sull'altro PC
 $egui = Join-Path (Split-Path -Parent $dest) 'RUST_GIACOMO\egui_custom'
-if (Test-Path -LiteralPath $egui) { Log "egui_custom presente: $egui" } else { Avviso "egui_custom mancante ($egui): il master non compila finche' non c'e' (99_MASTER\TODO.md, punto 11)" }
+if (Test-Path -LiteralPath $egui) { Log "egui_custom presente: $egui" } else { Avviso "egui_custom mancante ($egui): il master non compila finche' non c'e' (99_MASTER\TODO_99_MASTER.md, punto 11)" }
 # 4c. impronta: la copia contro il file hash dell'originale di casa (HASH_RUST_CASA.txt, arrivato con RUST_95_HASH)
 $hash = Join-Path $dest '95_HASH\HASH_RUST.ps1'
 if (Test-Path -LiteralPath $hash) {

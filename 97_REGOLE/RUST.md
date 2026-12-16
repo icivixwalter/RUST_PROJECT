@@ -16,7 +16,7 @@ cargo check --workspace
 Sono il sostituto del "collaudo" di Access. Un crate con test rossi non si consegna.
 
 ## Lint del workspace
-- `unsafe_code = "forbid"`: niente `unsafe`. Un'eccezione (per esempio COM/DAO) sta in un crate dedicato, con la motivazione in `CLAUDE.md` di quel crate.
+- `unsafe_code = "forbid"`: niente `unsafe`. Un'eccezione (per esempio COM/DAO) sta in un crate dedicato, con la motivazione nel `README_<COD>.MD` di quel crate.
 - `missing_docs = "warn"`: ogni elemento pubblico ha un commento `///` (è la "Description" del codice).
 - `clippy::unwrap_used` e `expect_used`: solo nei test.
 

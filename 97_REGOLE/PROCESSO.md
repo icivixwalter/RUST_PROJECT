@@ -18,7 +18,7 @@
   - **Stato di attuazione (2026-12-12):** repository locali create (`git init` collettivo) e primo commit fatto nelle repository già presenti su GitHub; `origin` impostato dove la repository esiste su GitHub; il push parte solo con `SI`. Il master plan (pagina GIT E REPOSITORY) mostra ogni repository con stato locale e `origin`.
   - **Salvataggi e git:** il salvataggio per crate (`SALVATAGGIO_LOCALE_7ZIP.BAT`) include il `.git` di ogni cartella e scrive nel log lo stato della radice e della cartella salvata; il salvataggio collettivo `T` del navigatore genera prima il file hash. Salvare non è un commit e non sostituisce il push.
 - **Commit** solo su richiesta dell'utente. **Push** solo con `SI`. Mai `--force`.
-- **Librerie esterne in sola lettura** (`C:\CASA\RUST_GIACOMO\egui_custom`): mai push, mai commit; regola e aggiornamenti in `96_LIB\CLAUDE.md`.
+- **Librerie esterne in sola lettura** (`C:\CASA\RUST_GIACOMO\egui_custom`): mai push, mai commit; regola e aggiornamenti in `97_REGOLE\LIB.md`.
 - Prima di ogni modifica si legge `git status` e si dice all'utente cosa cambia. Prima di un salvataggio lo stato entra nel log.
 - **Prima del pull, il push.** Pull solo `--ff-only`.
 - A casa si sviluppa, in ufficio solo pull (R7).
@@ -78,13 +78,21 @@ Modello: la voce `Z` del navigatore MSYS (`RICOSTRUISCI_LIVELLI.ps1`). Script: `
 - Sorgente al cliente: `BAT\ESPORTA_CLIENTE.ps1 -Profilo <NOME>` copia in una cartella nuova solo `02_BASE` e i macro scelti con un workspace ridotto e verifica con `cargo check`. Non scrive mai dentro il workspace.
 - Verso i clienti escono solo i crate dei macro scelti e `02_BASE`; il catalogo, il master plan e i bat non escono.
 
+### Crate `master` (MASTER RUST GENERALE)
+- Programma con finestra (egui): menu ad albero a sinistra con le stesse voci del master plan (livelli `NN_`, micro `NN_XXXX`, nomi dal catalogo, SERVIZI in fondo), casella combinata con filtro, barra del titolo, barra comandi modificabile, zoom, tema chiaro/scuro, Chiudi.
+- Componenti grafici dalla libreria esterna `egui_custom` (dipendenza dalla cartella locale, **sola lettura, mai push**: `97_REGOLE\LIB.md`; scheda `96_LIB\EGUI_CUSTOM.md`).
+- Cerca la radice del progetto risalendo dalla cartella del programma (la cartella con `03_CODICI\CODICI.csv`); impostazioni in `<cartella del programma>\Config\MASTER.ini`, log in `<cartella del programma>\Logs\`.
+- Avvio: `cargo run -p master`; dal navigatore menu `R` RUST, voce 1 (debug, per controllare gli errori) o 2 (release, versione definitiva): compilano solo se serve e avviano `master.exe` (`97_REGOLE\NAVIGATORE.md`).
+- Stato: **primo scheletro** (2026-12-13), da controllare insieme; difetti e miglioramenti in `99_MASTER\TODO_99_MASTER.md`.
+- Le feature dei macro (consegna per cliente) non ci sono ancora: fase F8.
+
 ## 98_TARGET (build di Cargo)
 - **Cos'è:** la cartella dove Cargo mette tutto ciò che compila (`.cargo\config.toml`: `target-dir = "98_TARGET"`). Eseguibili, librerie, file intermedi e cache: oggi `debug`, 150 MB circa, con `release` diventa più grande.
 - **Ruolo nel progetto:** tiene il risultato della compilazione **fuori dalle cartelle del codice**, così `02_BASE`, i macro e i micro contengono solo sorgenti e documenti, e i salvataggi e git non si portano dietro i binari. Sta al livello 98, tra `97_REGOLE` e `99_MASTER`, perché il master di consegna (99) è l'ultimo prodotto della catena e finisce qui: `cargo build --release -p master` produce `98_TARGET\release\master.exe`.
-- **Regole:** non contiene codice né documenti da conservare; **non va su git** (`.gitignore`) e **non entra nei salvataggi** (`SALVATAGGIO_LOCALE_7ZIP.BAT`). Si rigenera sempre con `cargo build`. Non si modifica a mano. Non ha `CLAUDE.md`, `TODO.md`, `DONE.md`: ogni `cargo clean` ne cancellerebbe il contenuto.
+- **Regole:** non contiene codice né documenti da conservare; **non va su git** (`.gitignore`) e **non entra nei salvataggi** (`SALVATAGGIO_LOCALE_7ZIP.BAT`). Si rigenera sempre con `cargo build`. Non si modifica a mano. Non ha `TODO_`/`DONE_`: ogni `cargo clean` ne cancellerebbe il contenuto.
 - **Nel master plan:** compare come nodo di sola spiegazione (questa scheda); le sue sottocartelle non si navigano.
 
 ## Master plan (`01_MASTER_PLAN`, fase F4b)
 **Master plan generale** `01_MASTER_PLAN\MASTER_PLAN.html` (un solo file, racchiude i master plan di tutti i progetti) più un **micro master plan** per ogni progetto, dentro la sua cartella (`04_CASA\MASTER_PLAN_04_CASA.html`). **Generati** in Python (`01_MASTER_PLAN\genera_master_plan.py`, modello `master_plan_modello.html`) dai `.md` di ogni livello, da `97_REGOLE`, dal piano e dal catalogo. Non si modifica a mano e **non va su git** (`.gitignore`: `**/MASTER_PLAN*.html`). Il menu (albero a sinistra, SERVIZI come ultima voce) si costruisce dal disco e da `CODICI.csv`; non entrano `BAT`, `LOG`, `SALVATAGGI`, `ACCESS` né il README personale; `98_TARGET` entra solo come nodo con la spiegazione del suo ruolo (sezione sopra). La casella combinata filtra per parte di parola; la tabella `SERVIZI > RIFERIMENTI` usa le parole chiave del disco e di `01_MASTER_PLAN\parole_chiave.csv` (si modifica a mano). Dopo una modifica a regole, `TODO.md`, `DONE.md` o catalogo si rigenera dal navigatore, menu `P`, voce 2.
-- Ogni livello e micro ha un **link diretto alla sua pagina**: `MASTER_PLAN.html#<cartella con />[@SCHEDA|CLAUDE|TODO|DONE|README|CODICI]`, per esempio `#04_CASA/04_AUTO@TODO`. Compare nel raccordo `CODICI_<COD>.MD` e nel `CLAUDE.md` dei micro; voce `M` del navigatore.
+- Ogni livello e micro ha un **link diretto alla sua pagina**: `MASTER_PLAN.html#<cartella con />[@SCHEDA|TODO|DONE|README|CODICI]`, per esempio `#04_CASA/04_AUTO@TODO`. Compare nel raccordo `CODICI_<COD>.MD` dei micro; voce `M` del navigatore.
 - Log: `LOG\MASTER_PLAN\`.

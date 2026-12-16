@@ -30,7 +30,8 @@ Fonte dei codici: `03_CODICI\CODICI.csv` (schema in `03_CODICI\CODICI_SCHEMA.md`
 - **Il prefisso dice il proprietario, non dove l'oggetto si trova.** Una tabella collegata mantiene il nome che ha nel database di origine.
 - `P` davanti al livello: i moduli e le classi VBA non possono iniziare con una cifra. Una regola per tutti gli oggetti. Le cartelle restano `NN_...`.
 - Nei crate il livello non entra nel nome (Cargo non accetta nomi che iniziano con una cifra): sta nella cartella e in `[package.metadata.msys] livello = "04"`.
-- Tipi di oggetto (elenco chiuso; uno nuovo si aggiunge qui prima di usarlo): `QrySlc`, `QryUpd`, `QryIns`, `QryDlt`, `Frm`, `Rpt`, `Mdl`, `Cls`, `Srv`. Access non distingue le maiuscole: i codici differiscono per le lettere.
+- Tipi di oggetto (elenco chiuso; uno nuovo si aggiunge qui prima di usarlo): `QrySlc`, `QryUpd`, `QryIns`, `QryDlt`, `Frm`, `Rpt`, `Mcr` (macro, aggiunto il 2026-12-15), `Mdl`, `Cls`, `Srv`.
+- **`TB<NN>` di un oggetto di servizio** = la tabella di cui l'oggetto lavora i dati: per le query che scrivono, la tabella in cui scrivono. **`TB00`** = oggetto non legato a una tabella (moduli, macro, maschere di menu). Provvisorio (2026-12-15, primo `.mdb` rinominato: `04_SPES`): in un `.mdb` esistente le tabelle di definizione interne al micro prendono `TB51`-`TB59` con il nome che inizia per `DEF_` (`P04_SPES_TB55_DEF_ANNI`), finché non diventano `DFnn` del catalogo (sezione 4). Access non distingue le maiuscole: i codici differiscono per le lettere.
 - **Massimo 64 caratteri** per il nome completo (limite Access). Parte fissa massima 24 (con un codice di 4 lettere; 23 con uno di 3), restano 40 per il nome.
 - **Vietati**: spazi, accenti, `- . ! [ ]`, separatori decorativi (`}---@`, `{@@}`), date e `_OLD` in oggetti in uso (le versioni stanno in git), oggetti `Copia di ...`. Oggetti di prova: prefisso `ZZ_`, mai nella versione consegnata.
 

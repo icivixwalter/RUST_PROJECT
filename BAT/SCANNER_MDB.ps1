@@ -32,7 +32,7 @@ function Chiudi($rc, $esito) {
     Add-Content -Path $NavLog -Value ('{0} SCANNER_MDB esito={1} log={2}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $rc, $Log) -Encoding UTF8
     exit $rc
 }
-$TipiNome = 'QrySlc|QryUpd|QryIns|QryDlt|Frm|Rpt|Mdl|Cls|Srv'
+$TipiNome = 'QrySlc|QryUpd|QryIns|QryDlt|Frm|Rpt|Mcr|Mdl|Cls|Srv'
 
 function Proprieta($oggetto, $nome) {   # valore di una proprieta DAO, '' se manca (Description compare solo se impostata)
     try { $v = $oggetto.Properties.Item($nome).Value; if ($null -eq $v) { return '' } return [string]$v } catch { return '' }

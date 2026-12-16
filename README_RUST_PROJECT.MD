@@ -26,15 +26,15 @@ Il progetto Rust gestisce più progetti e microprogetti ed è impostato con la r
 
 | File | A cosa serve |
 |---|---|
-| `CLAUDE.md` | le regole: nel livello più alto quelle generali, negli altri solo ciò che cambia |
-| `TODO.md` | le attività in sospeso: dove Claude deve ripartire, sempre aggiornato |
-| `DONE.md` | le attività portate a termine |
+| `CLAUDE.md` | le regole: **uno solo, nella radice** (dettagli in `97_REGOLE`) |
+| `TODO.md`, `TODO_<NN>_<COD>.md` | le attività in sospeso: nella radice quelle trasversali, nei livelli quelle del livello |
+| `DONE.md`, `DONE_<NN>_<COD>.md` | le attività portate a termine |
 
-In ogni micro, oltre ai tre file, ci sono `README_<COD>.MD` (per esempio `README_AUTO.MD`) e `Project_<COD>.sublime-project`. Esempio:
+In ogni micro, oltre a `TODO_` e `DONE_`, ci sono `README_<COD>.MD` (per esempio `README_AUTO.MD`) e `Project_<COD>.sublime-project`. Esempio:
 
 ```
 C:\CASA\RUST_PROJECT\04_CASA\04_AUTO\
-    CLAUDE.md  TODO.md  DONE.md  README_AUTO.MD  Project_AUTO.sublime-project
+    TODO_04_AUTO.md  DONE_04_AUTO.md  README_AUTO.MD  Project_AUTO.sublime-project
 ```
 
 Questi file servono per gestire le particolarità di ogni microprogetto e per migliorare il crate generale.
@@ -55,7 +55,7 @@ Il master finale sta a livello **99** (`99_MASTER`, ultimo risultato). Un solo c
 | `03_CODICI` | catalogo dei codici (progetti, micro, tabelle): `CODICI.csv` e schema |
 | `04_CASA` ... `09_ALTR` | i progetti, un crate madre ciascuno |
 | `10`-`95` | liberi per altri progetti |
-| `96_LIB` | librerie di servizio: wrapper di librerie esterne e DLL (a cosa serve e come si usa: `96_LIB\CLAUDE.md`) |
+| `96_LIB` | librerie di servizio: wrapper di librerie esterne e DLL (a cosa serve e come si usa: `97_REGOLE\LIB.md`) |
 | `97_REGOLE` | regole in dettaglio (nomi, dipendenze, Rust, Access, processo) |
 | `98_TARGET` | build di Cargo (non va su git); serve solo se utile |
 | `99_MASTER` | master finale di consegna |
@@ -83,13 +83,13 @@ Il master plan è la vista dall'alto di tutto il progetto. Si genera con `python
 - **SERVIZI:** `TODO` (attività e idee da finire), `DONE`, `CLAUDE` (regole di programmazione + **tabella dei menu** navigabile), `README_RUST_PROJECT` (il README generale), `PIANO`, `INDICE TODO`, `INDICE DONE`, `CATALOGO CODICI`, `RIFERIMENTI`. Il **README personale non entra mai** nel master plan.
 - **Casella combinata in alto a sinistra:** si scrive una parte di parola (`01`, `regole`, `assic`, `auto assic`) e si sceglie dall'elenco (frecce e Invio, oppure clic; il pulsante ▾ mostra i menu generali). L'albero si apre sul menu scelto e lo lascia selezionato e visibile.
 - **Tabella di riferimento (`SERVIZI > RIFERIMENTI`):** ogni menu, sottomenu e scheda con le sue parole chiave, ricavate dal disco; le parole scelte a mano (sinonimi: `regole`, `salvataggio`, `navigatore`...) sono in `01_MASTER_PLAN\parole_chiave.csv`. La parola `claude` porta per prima a `SERVIZI > CLAUDE`, poi alle schede `CLAUDE` dei singoli progetti.
-- **Ogni crate ha la sua pagina:** link diretto `MASTER_PLAN.html#04_CASA/04_AUTO` (scheda), `...@TODO`, `...@DONE`, `...@CLAUDE`, `...@CODICI`. Il link sta nel raccordo `CODICI_<COD>.MD` e nel `CLAUDE.md` di ogni micro; nel navigatore la voce `M` apre la pagina della cartella in cui ci si trova.
+- **Ogni crate ha la sua pagina:** link diretto `MASTER_PLAN.html#04_CASA/04_AUTO` (scheda), `...@TODO`, `...@DONE`, `...@CODICI`. Il link sta nel raccordo `CODICI_<COD>.MD` di ogni micro; nel navigatore la voce `M` apre la pagina della cartella in cui ci si trova.
 - **Pagine di ogni livello e micro (schede):** catalogo, `CLAUDE`, `TODO`, `DONE`, `README` (se c'è), `CODICI`; `97_REGOLE`: una scheda per regola. Pulsante Stampa; stessi colori delle schede di Windows Terminal.
 - Il modello della pagina è `01_MASTER_PLAN\master_plan_modello.html` (in git); i file generati no.
 
 ## ALBERO DELLE CARTELLE
 
-`[file standard]` = la cartella ha `Cargo.toml`, `src\`, `CLAUDE.md`, `TODO.md`, `DONE.md`, `Project_<COD>.sublime-project` e il raccordo `CODICI_<COD>.MD` (dal modello `02_BASE\TEMPLATE_MICRO`). Stato reale del disco (fuori elenco: `target`, `.git` e il contenuto dei log e degli archivi). Per le cartelle già previste ma non ancora create, vedi il catalogo qui sotto.
+`[file standard]` = la cartella ha `Cargo.toml`, `src\`, `TODO_<NN>_<COD>.md`, `DONE_<NN>_<COD>.md`, `Project_<COD>.sublime-project` e il raccordo `CODICI_<COD>.MD` (dal modello `02_BASE\TEMPLATE_MICRO`). Stato reale del disco (fuori elenco: `target`, `.git` e il contenuto dei log e degli archivi). Per le cartelle già previste ma non ancora create, vedi il catalogo qui sotto.
 
 ```
 RUST_PROJECT\
@@ -127,9 +127,8 @@ RUST_PROJECT\
 ├─ 96_LIB\                                    librerie di servizio
 │  ├─ src\                                    codice e test
 │  ├─ Cargo.toml                              workspace
-│  ├─ CLAUDE.md                               regole per Claude (indice)
-│  ├─ DONE.md                                 cosa è fatto
-│  └─ TODO.md                                 da dove ripartire
+│  ├─ DONE_96_LIB.md                          cosa è fatto
+│  └─ TODO_96_LIB.md                          da dove ripartire
 ├─ 97_REGOLE\                                 regole in dettaglio
 │  ├─ ACCESS.md                               oggetti Access
 │  ├─ DIPENDENZE.md                           dipendenze (R1-R9)

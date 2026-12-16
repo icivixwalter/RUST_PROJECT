@@ -177,6 +177,8 @@ Se il cliente deve ricevere il **sorgente** (non solo l'eseguibile), `BAT\ESPORT
 ## 6. I tre file per ogni livello
 
 ### 6.1 Come si leggono (importante)
+> **Superato il 2026-12-15** (decisione dell'utente): c'è un solo `CLAUDE.md`, nella radice; nei livelli solo `TODO_<NN>_<COD>.md` e `DONE_<NN>_<COD>.md`. Regola in `97_REGOLE\DIPENDENZE.md` (R6). Il testo qui sotto resta come storia.
+
 Claude Code carica `CLAUDE.md` della radice e quelli delle cartelle superiori, e legge quello di una sottocartella quando ci lavora. Quindi:
 - radice: regole generali, **corte** (< 200 righe);
 - progetto e micro: **solo ciò che cambia** rispetto al livello sopra. Mai ripetere una regola: si rimanda con `Vedi ../CLAUDE.md, sez. N` (una spiegazione in un solo posto, come R6).

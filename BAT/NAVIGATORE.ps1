@@ -600,8 +600,7 @@ function Voci-Nodo($path) {
         $v.Add((Voce 'M' 'Apri la pagina di questa cartella nel master plan' { Az-MasterPlan $mpid $false }))
         if (Get-ChildItem -LiteralPath $path -File -Filter 'GIT_*.BAT' -ErrorAction SilentlyContinue) { $v.Add((Voce 'G' 'GIT di questa cartella: i bat GIT_*.BAT (stato, salva, pull, report, apri o crea su GitHub)' { Az-BatGit $path })) }
         $v.Add((Voce 'E' 'Apri in Esplora risorse' { Start-Process explorer.exe $path; 0 }))
-        $v.Add((Voce 'K' 'Mostra CLAUDE.md' { Az-Mostra (Join-Path $path 'CLAUDE.md') 40 }))
-        $v.Add((Voce 'D' 'Mostra TODO.md' { Az-Mostra (Join-Path $path 'TODO.md') 40 }))
+        $v.Add((Voce 'D' 'Mostra TODO_<cartella>.md' { Az-Mostra (Join-Path $path ('TODO_' + (Split-Path $path -Leaf) + '.md')) 40 }))
         if ($cat.ContainsKey($rel)) {
             $riga = $cat[$rel]; $liv = $riga.Livello; $cod = $riga.Codice
             $v.Add((Voce 'R' "Mostra il raccordo CODICI_$cod.MD" { Az-Mostra (Join-Path $path "CODICI_$cod.MD") 60 }))
