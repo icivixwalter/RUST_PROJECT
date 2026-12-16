@@ -7,7 +7,8 @@
       Se esiste ed e' piena senza .git: si ferma, non cancella e non sovrascrive nulla (regola 7).
       Se e' gia' una copia di RUST_PROJECT (ha .git): la completa e la aggiorna (cosi' si usa anche in ufficio dopo un primo git clone).
    2. chiede SI, poi la radice RUST_PROJECT: git clone nella cartella vuota, oppure git pull --ff-only.
-   3. le repository di servizio (03_CODICI per primo: contiene il catalogo) e quelle del catalogo, prima i macro poi i micro:
+   3. le repository di servizio (03_CODICI per primo: contiene il catalogo) e quelle dei macro del catalogo (i micro sono dentro
+      la repository del loro macro, decisione dell'utente del 2026-12-16):
       se la cartella manca -> git clone; se ha .git -> git pull --ff-only; se e' piena senza .git -> errore (non si tocca);
       se la repository non esiste su GitHub -> avviso, saltata.
    4. controlli: membri del workspace presenti (senza, cargo non compila), libreria egui_custom (..\RUST_GIACOMO),
@@ -81,7 +82,7 @@ if (-not $completa -and (Test-Path -LiteralPath $dest) -and @(Get-ChildItem -Lit
 Write-Host ''
 Write-Host 'COSA FA:' -ForegroundColor Cyan
 Write-Host ("  1. {0} {1}" -f $(if ($completa) { 'completa e aggiorna la copia gia'' presente in' } else { 'crea e riempie da GitHub' }), $dest)
-Write-Host '  2. radice RUST_PROJECT, poi le repository di servizio e del catalogo (macro, poi micro): clone o pull --ff-only'
+Write-Host '  2. radice RUST_PROJECT, poi le repository di servizio e dei macro (con i loro micro dentro): clone o pull --ff-only'
 Write-Host '  3. controlli: membri del workspace, egui_custom, impronta hash contro l''originale di casa'
 Write-Host '  NON tornano da GitHub: contenuto di SALVATAGGI, LOG, ACCESS, 98_TARGET; .claude; file personali.'
 Write-Host "  La cartella del navigatore ($Radice) non viene toccata. Nulla viene cancellato o sovrascritto."
@@ -96,7 +97,7 @@ New-Item -ItemType Directory -Force -Path $dest | Out-Null
 $e = Clona-O-Aggiorna ($Base + 'RUST_PROJECT.git') $dest 'RUST_PROJECT'
 if ($e -ne 'clonata' -and $e -ne 'aggiornata') { Errore 'senza la radice non si puo'' continuare'; Chiudi }
 
-# 3. servizi (03_CODICI per primo: porta il catalogo) e repository del catalogo, dal macro ai micro
+# 3. servizi (03_CODICI per primo: porta il catalogo) e repository dei macro del catalogo (i micro arrivano con il loro macro)
 $conti = @{ clonata = 1; aggiornata = 0; assente = 0; errore = 0 }
 if ($e -eq 'aggiornata') { $conti.clonata = 0; $conti.aggiornata = 1 }
 foreach ($sv in '03_CODICI', '01_MASTER_PLAN', '99_MASTER', '95_HASH') {
@@ -104,7 +105,7 @@ foreach ($sv in '03_CODICI', '01_MASTER_PLAN', '99_MASTER', '95_HASH') {
 }
 $csv = Join-Path $dest '03_CODICI\CODICI.csv'
 if (-not (Test-Path -LiteralPath $csv)) { Errore "catalogo non trovato ($csv): non so quali repository clonare"; Chiudi }
-$righe = @(Import-Csv -Path $csv -Delimiter ';' -Encoding UTF8 | Sort-Object { ($_.Cartella -split '\\').Count }, Cartella)
+$righe = @(Import-Csv -Path $csv -Delimiter ';' -Encoding UTF8 | Where-Object { [string]::IsNullOrEmpty($_.IdPadre) } | Sort-Object Cartella)
 foreach ($r in $righe) {
     $nome = 'RUST_{0}_{1}' -f $r.Livello, $r.Codice
     $x = Clona-O-Aggiorna ($Base + $nome + '.git') (Join-Path $dest $r.Cartella) $nome; $conti[$x]++

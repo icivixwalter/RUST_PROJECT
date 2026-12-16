@@ -44,7 +44,7 @@ Per i livelli 96-99 il nome può avere da 3 a 6 lettere. I livelli `10`-`95` res
 | `SALVATAGGI` | salvataggio delle cartelle (crate) con data progressiva: `SALVATAGGI\<NOME>_Backup\<NOME>_Backup_<AAAA_MM_GG>\` (su git solo vuota) |
 | `BAT` | i bat e gli script di servizio al progetto principale |
 | `LOG` | i log dei bat del progetto principale (su git solo vuota) |
-| `ACCESS` | **superata** (2026-12-13): il database Access di un micro sta nella sua cartella `MDB` (`97_REGOLE\ACCESS.md`); si manda nel cestino a mano |
+| `ACCESS` | **tolta** (nel cestino il 2026-12-16): i progetti Access stanno nei livelli, nella cartella `MDB` del loro micro (`97_REGOLE\ACCESS.md`) |
 
 ## Regole d'oro
 1. **Identità = (livello, codice).** Codici di 3 o 4 caratteri, unici dentro il macro. I nomi di tabelle e oggetti Access sono `P<NN>_<MICRO>_TB<NN>_...` (`97_REGOLE\NOMI.md`).
@@ -55,7 +55,7 @@ Per i livelli 96-99 il nome può avere da 3 a 6 lettere. I livelli `10`-`95` res
 6. **Una spiegazione in un solo posto**; altrove un link con una riga.
 7. **Non si cancella mai** un archivio, un log o un salvataggio: si aggiunge. Il vecchio si manda nel cestino solo a mano.
 8. **Casa = sviluppo, ufficio = uso**: in ufficio niente commit.
-9. **Commit solo su richiesta, push solo con `SI`, mai `--force`**; prima del pull il push. Prima di modificare si legge `git status`. Vale per ogni repository: commit e push possono essere collettivi o su un solo micro (`BAT\GIT_REPOSITORY.ps1`, `PROCESSO.md`); si compila solo l'albero completo.
+9. **Commit solo su richiesta, push solo con `SI`, mai `--force`**; prima del pull il push. Prima di modificare si legge `git status`. Vale per ogni repository (una per macro, con dentro i suoi micro): commit e push possono essere collettivi, di un macro o dei soli file di un micro (`BAT\GIT_REPOSITORY.ps1`, `PROCESSO.md`); si compila solo l'albero completo.
 10. I file generati (master plan HTML) non si modificano a mano.
 11. **Commenti chiari in ogni file Rust**: `//!` in cima al modulo, `///` su ogni elemento anche privato (cosa fa e perché), `//` dentro le funzioni. Da loro nasce la DOCUMENTAZIONE CODICE RUST nel master plan (SERVIZI); clippy li controlla (`97_REGOLE\RUST.md`, sezione Commenti).
 
@@ -92,7 +92,7 @@ Se un controllo non è stato eseguito, si dice. Se un test fallisce, si riporta 
 Costruiti: workspace e `base_err` (F1), regole (F2), catalogo `.mdb` con controlli e raccordi (F3: `BAT\CREA_CATALOGO_MDB.ps1`, `GENERA_RACCORDI.ps1`), modello dei micro e `BAT\NUOVO_MICRO.ps1` (F4), salvataggio locale per crate (`BAT\SALVATAGGIO_LOCALE_7ZIP.BAT`), master plan (`01_MASTER_PLAN\genera_master_plan.py` -> `MASTER_PLAN.html` generale + `MASTER_PLAN_<NN_PROGETTO>.html` per progetto, fuori da git; F4b), navigatore a frecce (`BAT\NAVIGATORE.ps1`), profili di Windows Terminal (`BAT\AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1`).
 Costruiti anche: crate `base_log`, `base_config`, `base_db` (trait, senza motore), `base_catalogo` (F5); scanner Access e controllo nomi `BAT\SCANNER_MDB.ps1` (F6, non provato su un `.mdb` creato da Access).
 **Avviato:** il crate `99_MASTER\master` (MASTER RUST GENERALE, primo scheletro con egui, 2026-12-13; difetti in `99_MASTER\TODO_99_MASTER.md`).
-**Non ancora costruiti:** feature del master di consegna (F8), navigatore completo (F9), micro pilota (F7), **il push delle repository separate** (decisione D3: una per ogni macro e micro, `RUST_<NN>_<COD>`, piu' la radice `RUST_PROJECT` e i servizi `RUST_01_MASTER_PLAN`, `RUST_03_CODICI`, `RUST_99_MASTER`, `RUST_95_HASH`; `97_REGOLE\PROCESSO.md`, sezione Git; commit locali fatti, push solo con `SI`; strumento `BAT\GIT_REPOSITORY.ps1`). `MSYS_COMANDI.txt` nella radice e' del vecchio progetto Access e **non funziona** qui; il navigatore si avvia con `NAVIGATORE_RUST.bat`.
+**Non ancora costruiti:** feature del master di consegna (F8), navigatore completo (F9), micro pilota (F7), **il push dei micro dentro i macro** (decisione D3 rivista dall'utente il 2026-12-16: **una repository per ogni macro, con dentro i suoi micro**, `RUST_<NN>_<COD>`, piu' la radice `RUST_PROJECT` e i servizi `RUST_01_MASTER_PLAN`, `RUST_03_CODICI`, `RUST_99_MASTER`, `RUST_95_HASH`; i `.git` dei 9 micro sono in `SALVATAGGI\GIT_MICRO_Backup`; `97_REGOLE\PROCESSO.md`, sezione Git; push solo con `SI`; strumento `BAT\GIT_REPOSITORY.ps1`). `MSYS_COMANDI.txt` nella radice e' del vecchio progetto Access e **non funziona** qui; il navigatore si avvia con `NAVIGATORE_RUST.bat`.
 
 ## Decisioni ancora aperte (piano, sezione 11)
 D2 motore dati **decisa** il 2026-12-13: SQLite, un database per micro (`97_REGOLE\SQLITE.md`). Restano: D5 consegna eseguibile o sorgente, D6 interfaccia, D7 prefisso `P`, D8 HTML versionato o no; codici da confermare: `COND`, `LOTT`, `BILA`, `SPES` (`IMU` deciso il 2026-12-13). Finché non sono decise, si segue la raccomandazione del piano e si dice che è provvisoria.

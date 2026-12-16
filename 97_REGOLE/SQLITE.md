@@ -8,7 +8,7 @@
 ## Proprietario e scrittore (decisioni dell'utente, 2026-12-13)
 - **Access è il proprietario dei dati finché il micro Rust non è completo.** In questa fase la sincronizzazione Access → SQLite è attiva e **Rust legge soltanto** il database del micro.
 - **Un solo scrittore alla volta per ogni micro progetto.** Mai Access e Rust insieme sugli stessi dati.
-- **Passaggio di proprietario, micro per micro:** quando il micro Rust è completo la sincronizzazione si spegne, il SQLite diventa il **proprietario unico** e Rust ci scrive. Il `.mdb` resta in `ACCESS` come backup e come laboratorio per provare soluzioni da riportare in Rust (come idee e strutture, non come dati).
+- **Passaggio di proprietario, micro per micro:** quando il micro Rust è completo la sincronizzazione si spegne, il SQLite diventa il **proprietario unico** e Rust ci scrive. Il `.mdb` resta nella cartella `MDB` del micro come backup e come laboratorio per provare soluzioni da riportare in Rust (come idee e strutture, non come dati).
 - **Tabelle usate da più micro:** stanno nel database del micro proprietario (tabella `TABELLE` del catalogo); gli altri le leggono collegandole (`ATTACH`, sola lettura), come la tabella `COLLEGAMENTI` del catalogo.
 
 ## Dove sta

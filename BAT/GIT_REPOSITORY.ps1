@@ -1,11 +1,14 @@
 ﻿<#
- GIT_REPOSITORY.ps1 - git per le repository separate (una per macro e micro piu' RUST_PROJECT per la radice): stato, init, remote, commit, push, pull.
+ GIT_REPOSITORY.ps1 - git per le repository separate (una per macro, con dentro i suoi micro, piu' RUST_PROJECT per la radice e i servizi):
+ stato, init, remote, commit, push, pull. I micro NON hanno una repository propria (decisione dell'utente, 2026-12-16): stanno nella
+ repository del loro macro (RUST_04_CASA contiene 04_AUTO, 04_TARI, ...).
  Regole (97_REGOLE\PROCESSO.md, sezione Git): commit solo su richiesta (chi lancia lo script la fa), PUSH SEMPRE CON "SI" (anche se il navigatore ha
  la conferma spenta), MAI --force, pull solo --ff-only e solo se non c'e' niente da inviare ("prima del pull il push").
  Uso:  powershell -NoProfile -ExecutionPolicy Bypass -File BAT\GIT_REPOSITORY.ps1 -Azione <Stato|Inizializza|Remote|Crea|GitHub|Salva|Commit|Push|Pull|ReportCommit|ReportPush> (-Tutte | -Cartella <cartella>) [opzioni]
-   -Tutte        tutto l'albero: dal basso verso l'alto (prima i micro, poi i macro) e per ultima RUST_PROJECT (la radice).
-   -Cartella     un progetto: la cartella come nel catalogo (04_CASA, 04_CASA\04_AUTO) con TUTTE le repository che ha sotto (i suoi micro),
-                 dal basso verso l'alto; RADICE = la sola RUST_PROJECT.
+   -Tutte        tutte le repository: i macro, i servizi e per ultima RUST_PROJECT (la radice).
+   -Cartella     un progetto: la cartella come nel catalogo. Un macro (04_CASA) = la sua repository con tutti i micro dentro;
+                 un micro (04_CASA\04_AUTO) = la repository del macro, ma Stato, Commit e ReportCommit solo sulla cartella del micro
+                 (push e pull valgono sempre per tutta la repository del macro); RADICE = la sola RUST_PROJECT.
    -Messaggio    messaggio del commit (obbligatorio per Commit; per Salva, se manca si fa solo il push).
    -Proprietario account GitHub (per Remote e Crea): origin = https://github.com/<proprietario>/RUST_<NN>_<COD>.git;
                  se manca si prende dall'origin di RUST_PROJECT (la radice).
@@ -14,7 +17,10 @@
    -SiPush       solo per le prove automatiche: salta la domanda del SI del push. Dal navigatore non si usa mai.
    -Radice       albero da usare al posto di quello del progetto (prove).
  Inizializza: git init -b main in ogni cartella che non ha un .git e scrive nel .gitignore di ogni repository il blocco generato dal catalogo
-   (cartelle figlie che hanno la loro repository e, per i micro e i macro, i file che non vanno su git: .mdb, ecc.). Non fa commit.
+   (per la radice le cartelle figlie che hanno la loro repository; per i macro i file che non vanno su git: .mdb, ecc.). Non fa commit.
+ Unisci: porta i micro dentro la repository del macro. Il .git di un micro (vecchia regola, una repository per micro) non si cancella
+   (regola 7): si sposta in SALVATAGGI\GIT_MICRO_Backup\GIT_MICRO_Backup_<data>\<cartella>\, con il .gitignore generato del micro;
+   poi si riscrive il blocco del .gitignore del macro. Non fa commit. Finche' un micro ha il suo .git, il commit del macro rifiuta.
  Crea: Inizializza + Remote; per le repository mai inviate apre la pagina di GitHub per crearla vuota (nome gia' scritto).
  GitHub: apre nel browser la pagina GitHub della sola cartella scelta (dall'origin).
  Salva: commit (se c'e' il messaggio) e poi push, che chiede sempre SI: senza SI resta il solo commit locale. E' la voce del navigatore.
@@ -27,7 +33,7 @@
    (quelle senza niente da fare in una riga sola), l'esito e in fondo gli avvisi e gli errori; alla fine si apre nel Blocco note (non con -SiPush, le prove).
 #>
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('Stato', 'Inizializza', 'Remote', 'Crea', 'GitHub', 'Salva', 'Commit', 'Push', 'Pull', 'ReportCommit', 'ReportPush')][string]$Azione,
+    [Parameter(Mandatory = $true)][ValidateSet('Stato', 'Inizializza', 'Unisci','Remote', 'Crea', 'GitHub', 'Salva', 'Commit', 'Push', 'Pull', 'ReportCommit', 'ReportPush')][string]$Azione,
     [switch]$Tutte, [string]$Cartella = '', [string]$Messaggio = '', [string]$Proprietario = '', [string]$UrlBase = '',
     [switch]$SiPush, [string]$Radice = '', [string]$Luogo = 'CASA', [int]$Quanti = 15, [switch]$Chiedi
 )
@@ -108,32 +114,44 @@ $csv = Join-Path $Radice '03_CODICI\CODICI.csv'
 if (-not (Test-Path $csv)) { Errore "catalogo non trovato: $csv"; Chiudi }
 $righe = @(Import-Csv -Path $csv -Delimiter ';' -Encoding UTF8)
 
-# ---------------------------------------------------------------- elenco delle repository (dal basso verso l'alto, RUST_PROJECT per ultima)
+# ---------------------------------------------------------------- elenco delle repository (i macro, poi i servizi, RUST_PROJECT per ultima)
+# Solo le righe del catalogo senza padre (i macro) hanno una repository: i micro stanno dentro (decisione dell'utente, 2026-12-16).
+# Percorso = '' (tutta la repository) oppure la sottocartella di un micro scelto da solo (vedi la selezione).
 $elenco = New-Object System.Collections.Generic.List[object]   # non chiamarla $tutte: PowerShell non distingue le maiuscole e -Tutte e' un parametro
-foreach ($r in ($righe | Sort-Object { ($_.Cartella -split '\\').Count } -Descending)) {
-    $figli = @($righe | Where-Object { $_.Cartella -like ($r.Cartella + '\*') -and ((($_.Cartella.Substring($r.Cartella.Length + 1)) -split '\\').Count -eq 1) } | ForEach-Object { Split-Path $_.Cartella -Leaf })
-    $elenco.Add([pscustomobject]@{ Nome = ('RUST_{0}_{1}' -f $r.Livello, $r.Codice); Rel = $r.Cartella; Dir = (Join-Path $Radice $r.Cartella); Figli = $figli; Radice = $false })
+foreach ($r in ($righe | Where-Object { [string]::IsNullOrEmpty($_.IdPadre) } | Sort-Object Cartella)) {
+    $elenco.Add([pscustomobject]@{ Nome = ('RUST_{0}_{1}' -f $r.Livello, $r.Codice); Rel = $r.Cartella; Dir = (Join-Path $Radice $r.Cartella); Figli = @(); Radice = $false; Percorso = '' })
 }
 $cima = @($righe | Where-Object { [string]::IsNullOrEmpty($_.IdPadre) } | ForEach-Object { Split-Path $_.Cartella -Leaf })
 # repository di servizio fuori dal catalogo (decisione dell'utente): 01_MASTER_PLAN, 03_CODICI, 99_MASTER (master di consegna) e 95_HASH (impronta del progetto).
 # Nome = RUST_<cartella>. 95_HASH va per ultima: il suo commit contiene il file hash, che registra i commit delle altre.
 $servizio = @('01_MASTER_PLAN', '03_CODICI', '99_MASTER', '95_HASH') | Where-Object { Test-Path -LiteralPath (Join-Path $Radice $_) -PathType Container }
 $cima = @($cima) + @($servizio)
-$elenco.Add([pscustomobject]@{ Nome = 'RUST_PROJECT'; Rel = ''; Dir = $Radice; Figli = $cima; Radice = $true })
-foreach ($sv in $servizio) { $elenco.Add([pscustomobject]@{ Nome = ('RUST_' + $sv); Rel = $sv; Dir = (Join-Path $Radice $sv); Figli = @(); Radice = $false }) }
+$elenco.Add([pscustomobject]@{ Nome = 'RUST_PROJECT'; Rel = ''; Dir = $Radice; Figli = $cima; Radice = $true; Percorso = '' })
+foreach ($sv in $servizio) { $elenco.Add([pscustomobject]@{ Nome = ('RUST_' + $sv); Rel = $sv; Dir = (Join-Path $Radice $sv); Figli = @(); Radice = $false; Percorso = '' }) }
 
 # PowerShell 5.1: @($lista) su una List generica da' errore, si usa ToArray()
 if ($Tutte) { $selezione = $elenco.ToArray() }
 elseif ($Cartella) {
     if ($Cartella -in @('RADICE', '.')) { $selezione = @($elenco.ToArray() | Where-Object { $_.Radice }) }
     else {
-        # un progetto = la cartella scelta e tutte le repository che ha sotto (macro con i suoi micro), nell'ordine dal basso verso l'alto
+        # un progetto = la repository della cartella scelta (un macro comprende i suoi micro)
         $c = $Cartella.TrimEnd('\')
-        $selezione = @($elenco.ToArray() | Where-Object { $_.Rel -eq $c -or $_.Rel -like ($c + '\*') })
+        $selezione = @($elenco.ToArray() | Where-Object { $_.Rel -eq $c })
+        if ($selezione.Count -eq 0 -and @($righe | Where-Object { $_.Cartella -eq $c }).Count -gt 0) {
+            # un micro scelto da solo: la repository del suo macro, limitata alla cartella del micro (Percorso)
+            $mac = @($elenco.ToArray() | Where-Object { -not $_.Radice -and $c -like ($_.Rel + '\*') }) | Select-Object -First 1
+            if ($mac) { $copia = $mac.PSObject.Copy(); $copia.Percorso = $c.Substring($mac.Rel.Length + 1); $selezione = @($copia) }
+        }
     }
     if ($selezione.Count -eq 0) { Errore "la cartella '$Cartella' non e' nel catalogo (usare la forma del catalogo, per esempio 04_CASA\04_TARI, oppure RADICE)"; Chiudi }
 } else { Errore 'indicare -Tutte oppure -Cartella'; Chiudi }
-Log ("repository interessate: {0} ({1})" -f $selezione.Count, (($selezione | ForEach-Object { $_.Nome }) -join ', '))
+Log ("repository interessate: {0} ({1})" -f $selezione.Count, (($selezione | ForEach-Object { if ($_.Percorso) { "$($_.Nome) solo $($_.Percorso)" } else { $_.Nome } }) -join ', '))
+function Spec($rep) { if ($rep.Percorso) { return @('--', $rep.Percorso) } else { return @() } }   # filtro di git sulla cartella del micro
+function Git-Annidati($rep) {
+    # cartelle dentro un macro o un servizio che hanno ancora un loro .git (i micro della vecchia regola): il macro le registrerebbe come repository annidate
+    if ($rep.Radice -or -not (Test-Path -LiteralPath $rep.Dir)) { return @() }
+    return @(Get-ChildItem -LiteralPath $rep.Dir -Recurse -Force -Directory -Filter '.git' -ErrorAction SilentlyContinue | Where-Object { $_.Parent.FullName -ne $rep.Dir })
+}
 
 $INI = '# >>> REPOSITORY FIGLIE E FILE DI SERVIZIO (generato da BAT\GIT_REPOSITORY.ps1 dal catalogo: non modificare a mano) >>>'
 $FIN = '# <<< REPOSITORY FIGLIE E FILE DI SERVIZIO <<<'
@@ -166,6 +184,8 @@ function Ignore-Ok($rep) {   # ogni cartella figlia deve essere ignorata, altrim
         $c = G $rep.Dir @('check-ignore', '-q', ($f + '/'))
         if ($c.Rc -ne 0) { return "la cartella figlia '$f' non e' nel .gitignore (eseguire prima Inizializza)" }
     }
+    $ann = @(Git-Annidati $rep)
+    if ($ann.Count) { return ("micro con un loro .git ({0}): eseguire prima Unisci (menu H, voce U)" -f (($ann | ForEach-Object { $_.Parent.FullName.Substring($rep.Dir.Length + 1) }) -join ', ')) }
     return ''
 }
 function Ha-Git($rep) { Test-Path -LiteralPath (Join-Path $rep.Dir '.git') }
@@ -181,11 +201,12 @@ function Fai-Commit {
         }
         if (-not (Ha-Git $rep)) { Avviso "$($rep.Nome): nessuna repository: eseguire prima Inizializza"; Esito $rep.Nome 'Commit' 'nessuna repository'; continue }
         $m = Ignore-Ok $rep; if ($m) { Errore "$($rep.Nome): $m"; Esito $rep.Nome 'Commit' 'ERRORE (.gitignore)'; continue }
-        $s = G $rep.Dir @('status', '--porcelain')
+        # con un micro scelto da solo (Percorso) stato, add e commit restano nella sua cartella
+        $s = G $rep.Dir (@('status', '--porcelain') + (Spec $rep))
         if (@($s.Out | Where-Object { $_ }).Count -eq 0) { Log "$($rep.Nome): niente da commitare"; $script:Avv++; Esito $rep.Nome 'Commit' 'niente'; continue }
-        $a = G $rep.Dir @('add', '-A')
+        $a = G $rep.Dir (@('add', '-A') + (Spec $rep))
         if ($a.Rc -ne 0) { Errore "$($rep.Nome): git add fallito: $($a.Out -join ' ')"; Esito $rep.Nome 'Commit' 'ERRORE (add)'; continue }
-        $c = G $rep.Dir @('commit', '-m', $Messaggio)
+        $c = G $rep.Dir (@('commit', '-m', $Messaggio) + (Spec $rep))
         $n = @($s.Out | Where-Object { $_ }).Count
         if ($c.Rc -eq 0) { $h = (G $rep.Dir @('rev-parse', '--short', 'HEAD')).Out[0]; Log "$($rep.Nome): commit $h  ($n voci)"; Esito $rep.Nome 'Commit' ("$h ($n file)") }
         else { Errore "$($rep.Nome): commit fallito: $($c.Out -join ' | ')"; Esito $rep.Nome 'Commit' 'ERRORE' }
@@ -268,7 +289,7 @@ function Fai-ReportCommit {
     $ev = @()
     foreach ($rep in $selezione) {
         if (-not (Ha-Git $rep)) { continue }
-        $l = G $rep.Dir @('log', '-n', '200', '--date=format:%Y-%m-%d %H:%M:%S', '--format=%ad|%h|%s')
+        $l = G $rep.Dir (@('log', '-n', '200', '--date=format:%Y-%m-%d %H:%M:%S', '--format=%ad|%h|%s') + (Spec $rep))
         if ($l.Rc -ne 0) { continue }   # repository senza commit
         foreach ($r in $l.Out) { $p = $r -split '\|', 3; if ($p.Count -eq 3) { $ev += [pscustomobject]@{ Ora = $p[0]; Hash = $p[1]; Msg = ($p[2] -replace [char]0xFEFF, ''); Rep = $rep.Nome } } }
     }
@@ -323,8 +344,8 @@ switch ($Azione) {
     'Stato' {
         foreach ($rep in $selezione) {
             if (-not (Ha-Git $rep)) { Log ("--- {0,-16} nessuna repository (.git) in {1}" -f $rep.Nome, $(if ($rep.Rel) { $rep.Rel } else { '.' })); continue }
-            $s = G $rep.Dir @('status', '--short', '--branch')
-            Log ("--- {0,-16} {1}" -f $rep.Nome, $(if ($rep.Rel) { $rep.Rel } else { '.' }))
+            $s = G $rep.Dir (@('status', '--short', '--branch') + (Spec $rep))
+            Log ("--- {0,-16} {1}{2}" -f $rep.Nome, $(if ($rep.Rel) { $rep.Rel } else { '.' }), $(if ($rep.Percorso) { " (solo $($rep.Percorso))" } else { '' }))
             foreach ($l in $s.Out) { Log "    $l" }
             $m = Ignore-Ok $rep; if ($m) { Avviso "$($rep.Nome): $m" }
         }
@@ -341,6 +362,35 @@ switch ($Azione) {
             Log "$($rep.Nome): .gitignore aggiornato (cartelle figlie ignorate: $(if ($rep.Figli.Count) { $rep.Figli -join ', ' } else { 'nessuna' }))"
         }
         Log 'nessun commit fatto: il primo commit si lancia con Commit.'
+    }
+    'Unisci' {
+        # i micro entrano nella repository del macro: il loro .git va in SALVATAGGI (mai cancellato, regola 7), poi il blocco .gitignore del macro
+        $arch = Join-Path $Radice ('SALVATAGGI\GIT_MICRO_Backup\GIT_MICRO_Backup_' + (Get-Date -Format 'yyyy_MM_dd'))
+        foreach ($rep in $selezione) {
+            if ($rep.Radice -or -not (Ha-Git $rep)) { continue }
+            foreach ($g in (Git-Annidati $rep)) {
+                $micro = $g.Parent.FullName; $rel = $micro.Substring($Radice.Length + 1)
+                $dest = Join-Path $arch ($rel -replace '\\', '_')
+                if (Test-Path -LiteralPath $dest) { Errore "${rel}: $dest esiste gia': non sovrascrivo (spostare a mano il vecchio)"; continue }
+                $h = G $micro @('log', '-1', '--format=%h %s')
+                $n = G $micro @('rev-list', '--count', 'HEAD')
+                New-Item -ItemType Directory -Force -Path $dest | Out-Null
+                try { Move-Item -LiteralPath $g.FullName -Destination (Join-Path $dest '.git') -ErrorAction Stop }
+                catch { Errore "${rel}: .git non spostato: $($_.Exception.Message)"; continue }
+                Log ("{0}: .git spostato in {1} ({2} commit, ultimo: {3})" -f $rel, $dest, $n.Out[0], $h.Out[0])
+                # il .gitignore del micro fatto solo dal blocco generato: lo copre il blocco del macro, si sposta anche lui
+                $gi = Join-Path $micro '.gitignore'
+                if (Test-Path -LiteralPath $gi) {
+                    $resto = @(Get-Content -LiteralPath $gi -Encoding UTF8); $fuori = @(); $dentro = $false
+                    foreach ($l in $resto) { if ($l -eq $INI) { $dentro = $true; continue }; if ($l -eq $FIN) { $dentro = $false; continue }; if (-not $dentro -and $l.Trim()) { $fuori += $l } }
+                    if ($fuori.Count -eq 0) { Move-Item -LiteralPath $gi -Destination (Join-Path $dest '.gitignore'); Log "${rel}: .gitignore generato spostato nello stesso salvataggio" }
+                    else { Avviso "${rel}: .gitignore con righe scritte a mano: resta dove e'" }
+                }
+            }
+            Scrivi-Ignore $rep
+            Log "$($rep.Nome): .gitignore aggiornato (i micro ora sono dentro la repository)"
+        }
+        Log 'nessun commit fatto: i file dei micro entrano nella repository del macro con il prossimo SALVA.'
     }
     'Remote' {
         if (-not $Proprietario -and -not $UrlBase) { $Proprietario = Proprietario-Radice }
@@ -362,16 +412,18 @@ switch ($Azione) {
         # un solo passo dal navigatore: commit (se c'e' il messaggio), poi push con SI; senza SI resta il commit locale
         if ($Chiedi -and -not $Messaggio.Trim()) {
             # lanciato da un bat di cartella: il messaggio si chiede solo se c'e' qualcosa da salvare
-            $mod = 0; foreach ($rep in $selezione) { if (Ha-Git $rep) { $mod += @((G $rep.Dir @('status', '--porcelain')).Out | Where-Object { $_ }).Count } }
+            $mod = 0; foreach ($rep in $selezione) { if (Ha-Git $rep) { $mod += @((G $rep.Dir (@('status', '--porcelain') + (Spec $rep))).Out | Where-Object { $_ }).Count } }
             if ($mod -gt 0) { Log "modifiche da salvare: $mod"; $Messaggio = Read-Host 'Messaggio del commit (vuoto = nessun commit, solo push)' }
         }
         if ($Messaggio.Trim()) { Fai-Commit } else { Log 'nessun messaggio: niente commit, solo push dei commit gia'' fatti' }
+        foreach ($rep in $selezione) { if ($rep.Percorso) { Log "nota: il push invia tutta la repository $($rep.Nome), non solo $($rep.Percorso)" } }
         Fai-Push
     }
     'GitHub' {
-        # solo la cartella scelta, non i micro sotto
-        $rep = @($selezione | Where-Object { $_.Rel -eq $Cartella.TrimEnd('\') -or ($_.Radice -and $Cartella -in @('RADICE', '.')) }) | Select-Object -First 1
+        # la pagina della repository; per un micro la sua cartella dentro la repository del macro
+        $rep = $selezione | Select-Object -First 1
         $url = if ($rep) { Pagina-GitHub $rep } else { '' }
+        if ($url -and $rep.Percorso) { $url += '/tree/main/' + ($rep.Percorso -replace '\\', '/') }
         if ($url) { Log "apro $url"; Start-Process $url } else { Avviso 'nessun origin su GitHub: eseguire Crea' }
     }
     'Crea' {

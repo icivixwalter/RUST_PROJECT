@@ -1,7 +1,7 @@
 # RUST_PROJECT - repository RUST_PROJECT (radice). Le cartelle con una repository propria (macro e micro del catalogo) si aggiungeranno qui
 # in un blocco generato dal catalogo, quando le repository verranno create (PROCESSO.md, sezione Git; piano, sezione 8)
 
-# cartelle di servizio (98_TARGET, LOG, SALVATAGGI, ACCESS): vanno su git vuote, ognuna con il suo .gitignore e LEGGIMI.md
+# cartelle di servizio (98_TARGET, LOG, SALVATAGGI): vanno su git vuote, ognuna con il suo .gitignore e LEGGIMI.md
 # build
 /target/
 

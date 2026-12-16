@@ -52,13 +52,14 @@ La colonna **Voce** dice dove si trova: `R 1` = menu `R`, voce 1; `rapida M` = a
 | `G 3` | Stato di git della sola radice RUST_PROJECT (tutte le repository: menu H, voce 3) | sempre | - | - | - | - |
 | `G 4` | Apri la cartella dei log | sempre | - | Esplora risorse | - | - |
 | `G 5` | ATTIVITA DI CLAUDE: apre a destra la finestra con stato, orologio e ultime attivita (si apre da sola all'avvio di Claude) | sempre | `BAT\ATTIVITA_CLAUDE.ps1` | - | - | - |
-| `H 1` | SALVA SU GIT = COMMIT + PUSH (T = collettivo, oppure un progetto con i suoi micro): messaggio, commit, poi push con SI | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
+| `H 1` | SALVA SU GIT = COMMIT + PUSH (T = collettivo, oppure un progetto: il macro con i suoi micro dentro): messaggio, commit, poi push con SI | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
 | `H 2` | PULL: di un progetto o T = tutti; solo --ff-only e solo senza commit da inviare | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
 | `H 3` | STATO in dettaglio: i file modificati di ogni repository (sola lettura) | sempre | - | git | - | - |
 | `H 4` | REPORT COMMIT: i salvataggi, collettivi e singoli, con le repository e i codici dei commit | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
 | `H 5` | REPORT PUSH: gli invii a GitHub, collettivi e singoli, con quanti commit per repository | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
-| `H 6` | Piano delle repository separate RUST_<NN>_<COD> (macro e micro) e controllo dei prerequisiti: sola lettura | sempre | `BAT\GITHUB_PIANO.ps1` | - | - | - |
+| `H 6` | Piano delle repository RUST_<NN>_<COD> (una per macro, micro dentro) e controllo dei prerequisiti: sola lettura | sempre | `BAT\GITHUB_PIANO.ps1` | - | - | - |
 | `H 7` | Inizializza le repository: git init per cartella e blocco .gitignore dal catalogo (una o T = tutte; nessun commit) | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
+| `H U` | UNISCI I MICRO AL MACRO: il .git di un micro (vecchia regola) va in SALVATAGGI\GIT_MICRO_Backup, poi .gitignore del macro (nessun commit) | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
 | `H 8` | Collega origin su GitHub (una o T = tutte): dopo aver creato la repository sul sito; chiede l'account | sempre | `BAT\GIT_REPOSITORY.ps1` | - | - | - |
 | `H B` | BAT GIT DELLE CARTELLE: rigenera in ogni cartella i GIT_<COD>_*.BAT (si usano da Esplora risorse o, dentro la cartella, con la voce G) | sempre | `BAT\GENERA_BAT_GIT.ps1` | - | - | - |
 | `H 9` | HASH: crea il file hash dell'originale (CASA); si crea anche a ogni commit collettivo e a ogni salvataggio collettivo | sempre | `95_HASH\HASH_RUST.ps1` | - | - | - |

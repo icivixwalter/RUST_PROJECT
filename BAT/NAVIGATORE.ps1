@@ -31,7 +31,7 @@ $csv = Join-Path $Radice '03_CODICI\CODICI.csv'
 if (Test-Path $csv) { foreach ($r in (Import-Csv -Path $csv -Delimiter ';' -Encoding UTF8)) { $cat[$r.Cartella] = $r } }
 $descTop = @{ '01_MASTER_PLAN'='master plan HTML'; '02_BASE'='librerie comuni'; '03_CODICI'='catalogo dei codici'; '96_LIB'='librerie di servizio'
     '97_REGOLE'='regole in dettaglio'; '99_MASTER'='master finale di consegna'; 'BAT'='bat e script di servizio'; 'LOG'='log dei bat'
-    'SALVATAGGI'='salvataggi per crate'; 'ACCESS'='superata: i database Access stanno nella cartella MDB del loro micro' }
+    'SALVATAGGI'='salvataggi per crate' }
 $coloriLiv = @{ '01'='Gray'; '02'='DarkYellow'; '03'='Yellow'; '04'='Green'; '05'='DarkYellow'; '06'='Blue'; '07'='Magenta'; '08'='DarkMagenta'
     '09'='Cyan'; '96'='Gray'; '97'='DarkGray'; '99'='DarkCyan' }
 $nascoste = @('src', '.git', 'target', '.cargo', '98_TARGET')
@@ -307,12 +307,13 @@ function Testo-Stato($st) {
     return ($p -join ', ')
 }
 function Az-GitRep($azione) {
-    # una repository, un progetto (macro con i suoi micro) o T = tutte: BAT\GIT_REPOSITORY.ps1.
+    # una repository, un progetto (macro con i suoi micro dentro, 2026-12-16) o T = tutte: BAT\GIT_REPOSITORY.ps1.
+    # Si elencano solo le cartelle di primo livello: i micro non hanno una repository propria (un micro da solo: voce G nella sua cartella).
     # Il PUSH chiede sempre SI nello script (regola 9), anche con $ConfermaSI spento.
     Write-Host 'Leggo lo stato delle repository...' -ForegroundColor DarkGray
     $cart = @($cat.Keys) + @('01_MASTER_PLAN', '03_CODICI', '99_MASTER', '95_HASH')
-    $cart = @($cart | Where-Object { Test-Path -LiteralPath (Join-Path $Radice $_) -PathType Container } | Sort-Object)
-    # righe: la radice, poi l'albero in ordine di cartella, con i micro rientrati sotto il loro macro
+    $cart = @($cart | Where-Object { $_ -notmatch '\\' -and (Test-Path -LiteralPath (Join-Path $Radice $_) -PathType Container) } | Sort-Object)
+    # righe: la radice, poi i macro e i servizi in ordine di cartella
     $righe = @([pscustomobject]@{ Sc = 'RADICE'; Etichetta = 'RUST_PROJECT (la sola radice)'; St = (Stato-Rep $Radice) })
     foreach ($c in $cart) {
         $liv = ($c -split '\\').Count - 1
@@ -321,8 +322,8 @@ function Az-GitRep($azione) {
     $mod = ($righe | ForEach-Object { $_.St.Mod } | Measure-Object -Sum).Sum
     $inv = ($righe | ForEach-Object { $_.St.Inv } | Measure-Object -Sum).Sum
     $opz = @(('[T] TUTTI'.PadRight(34) + "$mod modifiche, $inv commit da inviare")) + @($righe | ForEach-Object { '    ' + $_.Etichetta.PadRight(30) + (Testo-Stato $_.St) })
-    $tit = @{ Salva = 'SALVA SU GIT'; Pull = 'PULL'; Inizializza = 'INIZIALIZZA'; Remote = 'COLLEGA ORIGIN' }[$azione]
-    $i = Scegli-Lista "$tit`: scegli il progetto (comprende i micro che ha sotto) o T = tutti" $opz
+    $tit = @{ Salva = 'SALVA SU GIT'; Pull = 'PULL'; Inizializza = 'INIZIALIZZA'; Remote = 'COLLEGA ORIGIN'; Unisci = 'UNISCI I MICRO AL MACRO' }[$azione]
+    $i = Scegli-Lista "$tit`: scegli il progetto (i suoi micro sono dentro la sua repository) o T = tutti" $opz
     if ($i -lt 0) { return 1 }
     $sc = if ($i -eq 0) { 'T' } else { $righe[$i - 1].Sc }
     # le righe interessate dalla scelta: per sapere se c'e' qualcosa da salvare
@@ -550,16 +551,17 @@ function Voci-Macro($chiave) {
             $v.Add((Voce '2' 'Apri la cartella SALVATAGGI' { Start-Process explorer.exe (Join-Path $Radice 'SALVATAGGI'); 0 }))
         }
         'H' {
-            $v.Add((Sep 'GIT: SALVARE IL LAVORO - il commit attiva anche il push (con SI); micro compresi'))
-            $v.Add((Voce '1' 'SALVA SU GIT = COMMIT + PUSH (T = collettivo, oppure un progetto con i suoi micro): messaggio, commit, poi push con SI' { Az-GitRep 'Salva' }))
+            $v.Add((Sep 'GIT: SALVARE IL LAVORO - il commit attiva anche il push (con SI); i micro sono dentro la repository del macro'))
+            $v.Add((Voce '1' 'SALVA SU GIT = COMMIT + PUSH (T = collettivo, oppure un progetto: il macro con i suoi micro dentro): messaggio, commit, poi push con SI' { Az-GitRep 'Salva' }))
             $v.Add((Voce '2' 'PULL: di un progetto o T = tutti; solo --ff-only e solo senza commit da inviare' { Az-GitRep 'Pull' }))
             $v.Add((Voce '3' 'STATO in dettaglio: i file modificati di ogni repository (sola lettura)' { Az-GitTutte }))
             $v.Add((Sep 'REPORT: cosa e'' stato salvato (dal piu recente; COLLETTIVO = piu repository insieme)'))
             $v.Add((Voce '4' 'REPORT COMMIT: i salvataggi, collettivi e singoli, con le repository e i codici dei commit' { Esegui-Script 'GIT_REPOSITORY.ps1' @('-Azione', 'ReportCommit', '-Tutte') }))
             $v.Add((Voce '5' 'REPORT PUSH: gli invii a GitHub, collettivi e singoli, con quanti commit per repository' { Esegui-Script 'GIT_REPOSITORY.ps1' @('-Azione', 'ReportPush', '-Tutte') }))
             $v.Add((Sep 'REPOSITORY SU GITHUB (si imposta una volta)'))
-            $v.Add((Voce '6' 'Piano delle repository separate RUST_<NN>_<COD> (macro e micro) e controllo dei prerequisiti: sola lettura' { Esegui-Script 'GITHUB_PIANO.ps1' @() }))
+            $v.Add((Voce '6' 'Piano delle repository RUST_<NN>_<COD> (una per macro, micro dentro) e controllo dei prerequisiti: sola lettura' { Esegui-Script 'GITHUB_PIANO.ps1' @() }))
             $v.Add((Voce '7' 'Inizializza le repository: git init per cartella e blocco .gitignore dal catalogo (una o T = tutte; nessun commit)' { Az-GitRep 'Inizializza' }))
+            $v.Add((Voce 'U' 'UNISCI I MICRO AL MACRO: il .git di un micro (vecchia regola) va in SALVATAGGI\GIT_MICRO_Backup, poi .gitignore del macro (nessun commit)' { Az-GitRep 'Unisci' }))
             $v.Add((Voce '8' 'Collega origin su GitHub (una o T = tutte): dopo aver creato la repository sul sito; chiede l''account' { Az-GitRep 'Remote' }))
             $v.Add((Voce 'B' 'BAT GIT DELLE CARTELLE: rigenera in ogni cartella i GIT_<COD>_*.BAT (si usano da Esplora risorse o, dentro la cartella, con la voce G)' { Esegui-Script 'GENERA_BAT_GIT.ps1' @() }))
             $v.Add((Sep 'HASH'))

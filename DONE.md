@@ -124,6 +124,13 @@ Cronistoria **per argomento**: gli argomenti e il loro indice (regola, codice pr
 
 ## GIT E GITHUB
 
+### micro dentro la repository del loro macro: D3 rivista (2026-12-16)
+- Richiesta dell'utente: le cartelle dei micro di `04_CASA` (e lo stesso per `06_LLPP` e gli altri) vanno su GitHub **con il loro macro**, nei salvataggi, nei commit, nei push e nei pull. Decisione D3 rivista: **una repository per macro, con dentro i suoi micro**, più la radice e i servizi (principio 1: niente repository dei micro da creare su GitHub). Regola in `97_REGOLE\PROCESSO.md`, sezione Git; piano sez. 8 e 11.
+- `BAT\GIT_REPOSITORY.ps1`: repository solo per le righe del catalogo senza padre; il `.gitignore` dei macro non esclude più le cartelle dei micro; un micro scelto da solo (`-Cartella 04_CASA\04_TARI`) lavora sulla repository del macro con stato, commit e report limitati alla sua cartella (push e pull: tutta la repository); il commit rifiuta se un micro ha ancora un suo `.git`. Azione nuova **`Unisci`** (navigatore, menu `H`, voce `U`).
+- Unione fatta: i `.git` di 9 micro (`04_AUTO`, `04_ASSI`, `04_BOLL`, `04_LIBR`, `04_IMU`, `04_SPES`, `04_TARI`, `06_MANU`, `06_PATR`, 5 commit ciascuno, nessuno su GitHub) **spostati, non cancellati** in `SALVATAGGI\GIT_MICRO_Backup\GIT_MICRO_Backup_2026_12_16\`, con il loro `.gitignore` generato. Ora `RUST_04_CASA` ha 92 file nuovi dei micro e `RUST_06_LLPP` 27 (solo sorgenti, `.md`, bat e progetti Sublime). **Commit e push non fatti**: aspettano la richiesta dell'utente (`TODO.md`).
+- Adattati: `GENERA_BAT_GIT.ps1` (i bat dei micro restano, con descrizione e repository del macro; rigenerati), `RICOSTRUISCI_DA_GITHUB.ps1` (voce `Z`: scarica solo i macro), `GITHUB_PIANO.ps1` (macro con l'elenco dei micro dentro; segnala un micro da unire), `NAVIGATORE.ps1` (menu `H`: testi, voce `U`, elenco dei soli macro e servizi), `genera_master_plan.py` (catalogo: colonna "dentro `RUST_04_CASA`"; pagina GIT E REPOSITORY con i soli macro). Salvataggi e file hash non cambiano: leggono i `.git` che ci sono su disco.
+- Provati: `Stato -Tutte` e `Stato -Cartella 04_CASA\04_TARI`, `Unisci -Tutte` (esito OK), `GENERA_BAT_GIT.ps1` (OK), `GITHUB_PIANO.ps1`, analisi della sintassi degli script modificati. Non provati: SALVA dopo l'unione, bat di un micro, voce `Z`.
+
 ### SALVA SU GIT: commit e push del 2026-12-14 e riepilogo GIT_<LUOGO>_LOG.MD che si apre alla fine (2026-12-14)
 - Commit e push dell'utente alle 23:27 (messaggio "2026/12/14 SISTEMAZIONE DEL NAVIGATORE"): `RUST_PROJECT` c73f880 (10 file), `RUST_01_MASTER_PLAN` 428436a (il generatore), `RUST_95_HASH` 2c4df2c (impronta rigenerata alle 23:27:26). Push OK per tutte e tre, 0 errori. Gli avvisi sono quelli noti: 4 micro di `05_COND` senza repository, 9 repository da creare su GitHub. Su GitHub ora c'è anche `BAT\LUOGO_LOG.ps1`, quindi è chiusa l'attiva "navigatore in ufficio".
 - Richiesta dell'utente: SALVA SU GIT non mostrava una stampa finale. Ora `BAT\GIT_REPOSITORY.ps1` (azione Salva) raccoglie l'esito di commit e push per ogni repository, riscrive `LOG\GIT\GIT_<LUOGO>_LOG.MD` (a casa `GIT_CASA_LOG.MD`) e lo apre nel Blocco note. Non lo apre con `-SiPush`, l'opzione delle prove. Regola in `PROCESSO.md` (Git).
@@ -366,6 +373,9 @@ Cronistoria **per argomento**: gli argomenti e il loro indice (regola, codice pr
 
 
 ## ACCESS E SQLITE
+
+### cartella ACCESS della radice nel cestino (2026-12-16)
+- Su richiesta dell'utente ("i progetti Access verranno inseriti nei livelli"): la cartella `ACCESS`, superata dal 2026-12-13, conteneva solo `.gitignore`, `LEGGIMI.md` e `CLAUDE_SUPERATO.txt` ed è stata mandata nel **cestino di Windows** (si può recuperare). Al prossimo commit della radice esce da git `ACCESS/.gitignore`. Aggiornati `CLAUDE.md` (cartelle libere), `97_REGOLE\ACCESS.md`, `SQLITE.md`, `PROCESSO.md`, il commento del `.gitignore` della radice e il navigatore (descrizione della cartella tolta).
 
 ### 04_SPES: tutti gli oggetti del `.mdb` rinominati con la regola `P04_SPES_` (2026-12-15)
 - Richiesta dell'utente: il `.mdb` di `04_SPES` con le stesse regole di costruzione del progetto Rust (`97_REGOLE\NOMI.md`): livello 04 + 4 lettere su tutti gli oggetti. Decisioni dell'utente: prefisso `P04_SPES_` (con la `P`: chiude la D7); separatori decorativi eliminati; oggetti di prova e copie con `ZZ_`.

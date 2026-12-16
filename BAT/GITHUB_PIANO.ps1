@@ -2,9 +2,9 @@
  GITHUB_PIANO.ps1 - piano dei repository GitHub separati (RUST_<NN>_<CODICE>) e controllo dei prerequisiti. SOLA LETTURA.
  Uso:  powershell -NoProfile -ExecutionPolicy Bypass -File BAT\GITHUB_PIANO.ps1
  Non crea repository, non fa commit, non fa push: mostra soltanto che cosa servirebbe e che cosa manca.
- Nome: RUST_<livello>_<codice> dal catalogo (03_CODICI\CODICI.csv), per i macro e per i micro (RUST_05_COND, RUST_04_AUTO, RUST_04_TARI).
- Decisione D3 (2026-12-12): una repository per ogni riga del catalogo (macro e micro) piu' RUST_PROJECT per la radice
- (97_REGOLE\PROCESSO.md, sezione Git). Ogni cartella versiona solo i propri file e ignora le cartelle figlie, che hanno la loro repository.
+ Nome: RUST_<livello>_<codice> dal catalogo (03_CODICI\CODICI.csv), solo per i macro (RUST_04_CASA, RUST_05_COND).
+ Decisione D3 rivista dall'utente il 2026-12-16: una repository per ogni macro, con dentro i suoi micro, piu' RUST_PROJECT per la radice
+ e i servizi (97_REGOLE\PROCESSO.md, sezione Git). Un micro con un suo .git (vecchia regola) va unito: GIT_REPOSITORY.ps1 -Azione Unisci.
  Log: LOG\GITHUB\GHB_<data_ora>_LOG.txt e una riga in LOG\NAVIGATORE_<LUOGO>_LOG.MD. Uscita: 0 pronto, 1 mancano prerequisiti, 2 errore.
 #>
 $ErrorActionPreference = 'Stop'
@@ -40,29 +40,32 @@ try {
     Pop-Location
     $ErrorActionPreference = 'Stop'
 
-    Log 'passo 2: repository previste (RUST_PROJECT per la radice e una per ogni riga del catalogo)'
-    Log ('{0,-16} {1,-7} {2,-13} {3,-9} {4,-9} {5}' -f 'REPOSITORY', 'TIPO', 'STATO', 'CARTELLA', 'GIT', 'CARTELLA / IGNORA (figlie)')
-    $figli = @{}
-    foreach ($r in $righe) { $figli[$r.Cartella] = @($righe | Where-Object { $_.Cartella -like ($r.Cartella + '\*') -and (($_.Cartella.Substring($r.Cartella.Length + 1)) -notmatch '\\') } | ForEach-Object { Split-Path $_.Cartella -Leaf }) }
+    Log 'passo 2: repository previste (RUST_PROJECT per la radice e una per ogni macro del catalogo, micro dentro)'
+    Log ('{0,-16} {1,-7} {2,-13} {3,-9} {4,-9} {5}' -f 'REPOSITORY', 'TIPO', 'STATO', 'CARTELLA', 'GIT', 'CARTELLA / MICRO DENTRO')
     $ora = @(Get-ChildItem -LiteralPath $Radice -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '.git') })
     $propri = @($righe | Where-Object { $_.Profondita -eq '1' } | ForEach-Object { Split-Path $_.Cartella -Leaf })
     $gitRadice = if (Test-Path -LiteralPath (Join-Path $Radice '.git')) { 'si' } else { 'no' }
     Log ('{0,-16} {1,-7} {2,-13} {3,-9} {4,-9} {5}' -f 'RUST_PROJECT', 'radice', '-', 'presente', $gitRadice, ('. | ignora: ' + ($propri -join ', ')))
     $n = 1; $conGit = 0
-    foreach ($r in $righe) {
+    $macro = @($righe | Where-Object { [string]::IsNullOrEmpty($_.IdPadre) })
+    foreach ($r in $macro) {
         $nome = 'RUST_{0}_{1}' -f $r.Livello, $r.Codice
-        $tipo = if ([string]::IsNullOrEmpty($r.IdPadre)) { 'macro' } else { 'micro' }
         $dir = Join-Path $Radice $r.Cartella
         $esiste = if (Test-Path -LiteralPath $dir -PathType Container) { 'presente' } else { 'da creare' }
         $g = if (Test-Path -LiteralPath (Join-Path $dir '.git')) { 'si' } else { 'no' }
         if ($g -eq 'si') { $conGit++ }
-        $ign = if ($figli[$r.Cartella].Count -gt 0) { ' | ignora: ' + ($figli[$r.Cartella] -join ', ') } else { '' }
-        Log ('{0,-16} {1,-7} {2,-13} {3,-9} {4,-9} {5}' -f $nome, $tipo, $r.Stato, $esiste, $g, ($r.Cartella + $ign))
+        $dentro = @($righe | Where-Object { $_.Cartella -like ($r.Cartella + '\*') } | ForEach-Object { $_.Codice })
+        $mic = if ($dentro.Count -gt 0) { ' | micro: ' + ($dentro -join ', ') } else { '' }
+        Log ('{0,-16} {1,-7} {2,-13} {3,-9} {4,-9} {5}' -f $nome, 'macro', $r.Stato, $esiste, $g, ($r.Cartella + $mic))
         $n++
     }
-    Log "repository previste: $n (RUST_PROJECT + $($righe.Count) dal catalogo); con una repository locale (.git) gia' creata: $conGit piu' la radice ($gitRadice)"
+    # un micro con un suo .git e' della vecchia regola: va unito al macro
+    foreach ($r in @($righe | Where-Object { -not [string]::IsNullOrEmpty($_.IdPadre) })) {
+        if (Test-Path -LiteralPath (Join-Path (Join-Path $Radice $r.Cartella) '.git')) { Log "DA UNIRE  $($r.Cartella) ha ancora un suo .git: menu H, voce U (Unisci)"; $mancano++ }
+    }
+    Log "repository previste: $n (RUST_PROJECT + $($macro.Count) macro del catalogo, piu' i servizi); con una repository locale (.git) gia' creata: $conGit piu' la radice ($gitRadice)"
     Log 'nota: le repository NON sono state create: ne' + ' locali (git init per cartella) ne'' su GitHub. Si creano su richiesta; il push solo con SI.'
-    Log 'nota: il codice compila solo con l''albero completo (dipendenze per percorso, Cargo.lock unico in RUST_PROJECT): una repository di micro da sola serve a consultare e a salvare.'
+    Log 'nota: il codice compila solo con l''albero completo (dipendenze per percorso, Cargo.lock unico in RUST_PROJECT): una repository di macro da sola serve a consultare e a salvare.'
     if ($mancano -gt 0) { Chiudi 1 "PRONTO NO: mancano $mancano prerequisiti" }
     Chiudi 0 'OK: prerequisiti presenti'
 } catch {
