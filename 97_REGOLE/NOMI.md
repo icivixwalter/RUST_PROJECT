@@ -22,7 +22,7 @@ Fonte dei codici: `03_CODICI\CODICI.csv` (schema in `03_CODICI\CODICI_SCHEMA.md`
 | Crate macro | `macr` minuscolo | `casa` |
 | Crate micro | `macr_micr[_sotto]` | `casa_auto`, `casa_auto_assi` |
 | Crate base | `base_<nome>` | `base_log` |
-| Database Access | `<NN>_<MICR>_<NOME>.mdb` | `04_ASSI_ASSICURAZIONE.mdb` |
+| Database Access | `<NN>_<MICR>_<NOME>.mdb` (o `.accdb`) | `04_ASSI_ASSICURAZIONE.mdb`, `05_MAST_DATI.accdb` |
 | Tabella | `P<NN>_<MICR>_TB<NN>_<NOME>` | `P04_AUTO_TB01_ARCHIVIO` |
 | Oggetto di servizio | `P<NN>_<MICR>_TB<NN>_<TIPO>_<NN>_<NOME>` | `P04_AUTO_TB01_QrySlc_01_ELENCO` |
 | File Rust | `snake_case` | `bolli.rs` |

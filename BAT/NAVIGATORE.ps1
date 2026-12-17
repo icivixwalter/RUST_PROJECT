@@ -2,7 +2,7 @@
  NAVIGATORE.ps1 - navigatore di RUST_PROJECT (menu a frecce).
  Uso:  NAVIGATORE_RUST.bat nella cartella madre (unico ingresso; oppure powershell -File BAT\NAVIGATORE.ps1)
  Tasti:  Su/Giu scelgono, Invio apre o esegue, ESC sale di un livello, 0 o Home torna al generale,
-         numeri e lettere accanto alle voci le eseguono subito, Q esce.
+         numeri e lettere accanto alle voci le eseguono subito, ? apre l'aiuto delle voci del menu, Q esce.
          Nel generale (livello 0): ESC, 0 e Q escono.
  In cima: il TITOLO del livello in cui ci si trova; sotto, il PERCORSO completo; in fondo, i tasti.
  Interruttore $ConfermaSI (qui sotto): con $false basta scegliere la voce e premere Invio; con $true le voci che modificano file chiedono SI. Ogni voce scrive una riga nel registro del luogo, LOG\NAVIGATORE_<LUOGO>_LOG.MD (CASA, UFFICIO, ...: BAT\LUOGO_LOG.ps1);
@@ -66,10 +66,11 @@ function Leggi-Tasto {
     $c = ''; if ($nome -eq '' -and $k.Character -ne [char]0) { $c = [string]$k.Character }
     return [pscustomobject]@{ Nome = $nome; Char = $c }
 }
-function Scegli-Lista($titolo, [string[]]$opz) {
+function Scegli-Lista($titolo, [string[]]$opz, [int]$cur = 0) {
     # scelta con le frecce: Su/Giu, Invio sceglie, ESC o Q annulla. Ritorna l'indice scelto oppure -1.
     # Una riga che comincia con [X] (una lettera) si sceglie anche premendo X: per esempio [T] = tutti.
-    $cur = 0
+    # $cur: riga su cui parte il cursore (l'elenco dell'aiuto riparte dalla voce appena letta).
+    if ($cur -lt 0 -or $cur -ge $opz.Count) { $cur = 0 }
     while ($true) {
         Pulisci
         Write-Host ('  ' + $titolo + '  ') -ForegroundColor Black -BackgroundColor Yellow
@@ -172,6 +173,16 @@ function Az-ScannerMdb {
     $mdb = (Read-Host 'Percorso del .mdb da scansionare (vuoto = annulla)').Trim().Trim('"')
     if ($mdb -eq '') { return 1 }
     return (Esegui-Script 'SCANNER_MDB.ps1' @('-Mdb', $mdb))
+}
+# Ricollegamento delle tabelle collegate di un macro (BAT\RICOLLEGA_MDB.ps1): prima la prova, poi con SI le modifiche
+function Az-RicollegaMdb {
+    $mac = (Read-Host 'Cartella del macro, per esempio 05_COND (vuoto = annulla)').Trim().Trim('"')
+    if ($mac -eq '') { return 1 }
+    $rc = Esegui-Script 'RICOLLEGA_MDB.ps1' @('-Cartella', $mac, '-Prova')
+    if (-not (Chiedi-SI 'Ricollego le tabelle come nella prova.')) { return $rc }
+    $arg = @('-Cartella', $mac)
+    if (Chiedi-SI 'Tolgo anche i collegamenti senza origine nel macro (ROTTO nella prova).') { $arg += '-TogliRotti' }
+    return (Esegui-Script 'RICOLLEGA_MDB.ps1' $arg)
 }
 function Az-Claude($nodoPath) {
     $rel = Rel $nodoPath
@@ -380,8 +391,10 @@ function Az-Ricostruisci {
 function Az-Hash($azione) {
     # impronta del progetto (95_HASH\HASH_RUST.ps1): Genera = a casa (originale); Verifica = su un PC ospite, confronta con HASH_RUST_CASA.txt
     $luogo = 'CASA'
-    # Verifica: il luogo e' quello del PC (scelto all'avvio); si chiede solo se non e' noto o se si e' a casa
-    if ($azione -eq 'Verifica' -and $Luogo -and $Luogo -ne 'CASA') { $luogo = $Luogo }
+    # Verifica: il luogo e' quello del PC (scelto all'avvio), senza richiederlo; a casa e' PROVA_CASA come nella voce Z
+    # (per esempio dopo la rinomina di RUST_PROJECT_NUOVA in RUST_PROJECT), cosi' CONFRONTO_RUST_CASA non confronta l'originale con se stesso
+    if ($azione -eq 'Verifica' -and $Luogo -eq 'CASA') { $luogo = 'PROVA_CASA' }
+    elseif ($azione -eq 'Verifica' -and $Luogo) { $luogo = $Luogo }
     elseif ($azione -eq 'Verifica') {
         $lu = @('UFFICIO', 'SANGIORNO', 'ALTRO (scrivo il nome)')
         $i = Scegli-Lista 'VERIFICA HASH: dove ti trovi?' $lu
@@ -424,6 +437,78 @@ function Az-ApriSublime($file) {
 
 # ---------------------------------------------------------------- voci di un nodo
 function Voce($chiave, $testo, $blocco) { [pscustomobject]@{ Tipo = 'azione'; Chiave = $chiave; Testo = $testo; Path = ''; Blocco = $blocco } }
+function Con-Aiuto($voce, [string]$regola, [string[]]$righe) {
+    # aiuto breve di una voce (97_REGOLE\NAVIGATORE.md, regola 8): al massimo 30 righe, si legge dalla voce ? AIUTO DI QUESTO MENU
+    # (Menu-Aiuto); solo i punti essenziali, la spiegazione completa resta nella regola indicata (regola d'oro 6). Vale per ogni voce.
+    $voce | Add-Member -NotePropertyName Aiuto -NotePropertyValue $righe
+    $voce | Add-Member -NotePropertyName Regola -NotePropertyValue $regola
+    return $voce
+}
+# voce ? di ogni menu: apre l'elenco degli aiuti delle voci di quel menu (gestita nel ciclo principale, non e' un'azione da registrare)
+function Voce-Aiuto { [pscustomobject]@{ Tipo = 'aiuto'; Chiave = '?'; Testo = 'AIUTO DI QUESTO MENU: elenco delle voci, Invio mostra l''aiuto di una voce'; Path = ''; Blocco = $null } }
+function Menu-Aiuto($voci) {
+    # elenco delle voci del menu -> Invio mostra l'aiuto della voce -> un tasto torna all'elenco, ESC torna al menu.
+    # Ritorna l'indice (nel menu) dell'ultima voce letta, cosi' il menu riparte da li'; -1 se non se ne e' letta nessuna.
+    $idx = @(); $opz = @()
+    for ($i = 0; $i -lt $voci.Count; $i++) {
+        $x = $voci[$i]
+        if ($x.Tipo -in @('sep', 'aiuto', 'torna', 'esci', 'cartella')) { continue }
+        $segno = '        '; if (-not $x.PSObject.Properties['Aiuto']) { $segno = '(manca) ' }
+        $idx += $i; $opz += ('{0}[{1}] {2}' -f $segno, $x.Chiave, $x.Testo)
+    }
+    if ($opz.Count -eq 0) { return -1 }
+    $cur = 0; $letta = -1
+    while ($true) {
+        $c = Scegli-Lista 'AIUTO DI QUESTO MENU: scegli la voce (Invio mostra l''aiuto, ESC torna al menu)' $opz $cur
+        if ($c -lt 0) { return $letta }
+        $cur = $c; $letta = $idx[$c]; $x = $voci[$letta]
+        Pulisci
+        Write-Host ('  AIUTO [{0}]  ' -f $x.Chiave) -ForegroundColor Black -BackgroundColor DarkCyan
+        Write-Host ('  ' + $x.Testo) -ForegroundColor Cyan
+        Write-Host ''
+        if ($x.PSObject.Properties['Aiuto']) {
+            foreach ($r in $x.Aiuto) { if ($r -match '^[A-Z][A-Z ,]+:') { Write-Host $r -ForegroundColor Cyan } else { Write-Host $r -ForegroundColor Gray } }
+            Write-Host ''
+            Write-Host ('Spiegazione completa: ' + $x.Regola) -ForegroundColor DarkYellow
+        } else {
+            Write-Host 'Aiuto non ancora scritto (TODO.md, NAVIGATORE, punto 0).' -ForegroundColor Yellow
+        }
+        Write-Host ''
+        Write-Host 'Un tasto torna all''elenco   ESC torna al menu' -ForegroundColor Green
+        $k = Leggi-Tasto
+        if ($k.Nome -eq 'Fine' -or $k.Nome -eq 'Esc') { return $letta }
+    }
+}
+# aiuto della voce Z (riassunto di 97_REGOLE\PROCESSO.md, sezione Ricostruzione: se la regola cambia, si aggiorna anche qui)
+$AiutoZ = @(
+    'A COSA SERVE: avere su questo PC (ufficio, San Giorno, PC nuovo) una copia completa del progetto presa da GitHub,',
+    '  senza toccare la copia in uso. CASA è l''origine di tutto: la Z porta qui l''ultimo lavoro salvato a casa.',
+    '',
+    'COSA FA, in ordine:',
+    '  1. mostra la schermata COSA FA e chiede SI; il luogo è quello scelto all''avvio (a casa PROVA_CASA)',
+    '  2. destinazione SEMPRE C:\CASA\RUST_PROJECT_NUOVA, ovunque sia il navigatore che la lancia',
+    '  3. scarica da GitHub, per ogni repository: cartella assente o vuota -> git clone; con .git -> git pull --ff-only;',
+    '     piena senza .git -> ERRORE, non si tocca (regola 7); non esistente su GitHub -> avviso, saltata',
+    '     ordine: radice RUST_PROJECT, servizi (03_CODICI per primo: porta il catalogo; poi 01, 99, 95_HASH),',
+    '     poi i macro del catalogo RUST_<NN>_<COD>, che portano con sé i loro micro',
+    '  4. controlla la copia: membri del workspace presenti (se ne manca uno cargo non compila: errore)',
+    '     e libreria egui_custom in C:\CASA\RUST_GIACOMO (se manca: avviso, il master non compila)',
+    '  5. CONTROLLO HASH, da solo: sulla cartella NUOVA, prima della rinomina, contro 95_HASH\HASH_RUST_CASA.txt',
+    '     appena arrivato da GitHub (l''impronta dell''ultimo SALVA di casa). Dopo la rinomina NON si ripete.',
+    '  6. scrive LOG\RICOSTRUZIONE\RIC_<data_ora>_LOG.txt (copiato anche nella NUOVA) e lo apre nel Blocco note:',
+    '     RISULTATO FINALE con CONTROLLO HASH IDENTICO / DIFFERENZE / NON VERIFICATO, DOVE, QUANDO, CONTRO, LUOGO,',
+    '     riepilogo ed ESITO (0 OK, 1 avvisi, 2 errori)',
+    '',
+    'DOPO, a mano (navigatore, Sublime e terminali CHIUSI: il navigatore gira dentro la radice e non può rinominarla):',
+    '  a. C:\CASA\RUST_PROJECT  ->  RUST_PROJECT_OLD  (se esiste)',
+    '  b. C:\CASA\RUST_PROJECT_NUOVA  ->  RUST_PROJECT',
+    '  c. NAVIGATORE_RUST.bat della nuova, poi collaudo: menu C, voce 1 (la prima compilazione è lunga)',
+    '  d. avvio del master: menu R, voce 1: deve aprirsi la finestra MASTER RUST GENERALE',
+    '  e. la _OLD non si cancella da sola: nel cestino a mano, quando sei sicuro',
+    '',
+    'NON TORNANO da GitHub: SALVATAGGI, LOG, 98_TARGET (si ricompila), cartelle MDB dei micro,',
+    '  .claude (hook della finestra ATTIVITA CLAUDE: si ricreano) e i file personali.'
+)
 function Sep($testo) { [pscustomobject]@{ Tipo = 'sep'; Chiave = ''; Testo = $testo; Path = ''; Blocco = $null } }
 
 function Az-SalvaVarie($nomi) {
@@ -495,19 +580,101 @@ function Torna($testo) { [pscustomobject]@{ Tipo = 'torna'; Chiave = '0'; Testo 
 function Voci-Radice {
     $v = New-Object System.Collections.Generic.List[object]
     $v.Add((Sep 'AZIONI RAPIDE (una lettera)'))
-    $v.Add((Voce 'M' 'AVVIO MASTER PLAN: lo aggiorna se serve e lo apre nel browser' { Az-MasterPlan '' $false }))
-    $v.Add((Voce 'Z' 'RICOSTRUZIONE DA GITHUB: crea o completa C:\CASA\RUST_PROJECT_NUOVA (la copia in uso non si tocca); chiede SI' { Az-Ricostruisci }))
+    $v.Add((Con-Aiuto (Voce 'M' 'AVVIO MASTER PLAN: lo aggiorna se serve e lo apre nel browser' { Az-MasterPlan '' $false }) '97_REGOLE\PROCESSO.md, sezione Master plan' @(
+        'A COSA SERVE: aprire il master plan HTML sempre aggiornato, con un tasto.',
+        'COSA FA, in ordine:',
+        '  1. confronta 01_MASTER_PLAN\MASTER_PLAN.html con le sue fonti: i .md di radice e livelli, CODICI.csv,',
+        '     il generatore e il suo modello, parole_chiave.csv, gli script .ps1 e .bat di BAT (pagina NAVIGATORE)',
+        '  2. se una fonte è più recente scrive MASTER PLAN DA AGGIORNARE con il file più nuovo e lo rigenera (Python)',
+        '  3. apre il master plan nel browser',
+        'NON CHIEDE NULLA. Log della rigenerazione in LOG\MASTER_PLAN.',
+        'Il master plan spiega e basta: da lì non parte nessun programma, ogni avvio si fa dal navigatore.',
+        'È la stessa voce di menu P, voce 1 (tenuta qui per comodità). Per forzare la rigenerazione: menu P, voce 2.')))
+    $v.Add((Con-Aiuto (Voce 'Z' 'RICOSTRUZIONE DA GITHUB: crea o completa C:\CASA\RUST_PROJECT_NUOVA (la copia in uso non si tocca); chiede SI; alla fine controllo hash e risultato nel Blocco note' { Az-Ricostruisci }) '97_REGOLE\PROCESSO.md, sezione Ricostruzione' $AiutoZ))
     $v.Add((Sep 'MENU (lettera o frecce + Invio)'))
-    $v.Add((Macro 'P' 'MASTER PLAN: altre voci, rigenerazione forzata, specifiche del navigatore'))
-    $v.Add((Macro 'R' 'RUST: avvia il master in DEBUG (controllo errori) o in RELEASE (versione definitiva)'))
-    $v.Add((Macro 'C' 'COLLAUDO E CONTROLLI: fmt, clippy, test e controllo livelli'))
-    $v.Add((Macro 'K' 'CATALOGO E MICRO: catalogo dei codici, raccordi, nuovo micro'))
-    $v.Add((Macro 'S' 'SALVATAGGI: salva cartelle, apri SALVATAGGI'))
-    $v.Add((Macro 'G' 'CLAUDE E AMBIENTE: Claude, profili, log, finestra ATTIVITA'))
-    $v.Add((Macro 'H' 'GIT: SALVA = commit + push di un progetto (con i suoi micro) o T = tutti, pull, report, GitHub'))
-    $v.Add((Macro 'T' 'SUBLIME TEXT: riordina gli appunti personali (sezione IDEE), apri in Sublime'))
-    $v.Add(([pscustomobject]@{ Tipo = 'livelli'; Chiave = 'L'; Testo = 'LIVELLI E CARTELLE: naviga 01, 02, 03... e i loro micro'; Path = ''; Blocco = $null }))
-    $v.Add((Sep 'USCITA'))
+    $v.Add((Con-Aiuto (Macro 'P' 'MASTER PLAN: altre voci, rigenerazione forzata, specifiche del navigatore') '97_REGOLE\PROCESSO.md, sezione Master plan' @(
+        'MENU P MASTER PLAN: le pagine HTML generate che spiegano il progetto (non si modificano a mano).',
+        '  1 apri: rigenera da solo se una fonte è più recente, poi apre nel browser',
+        '  2 rigenera sempre, poi apre: dopo modifiche a TODO, DONE, regole, catalogo o navigatore',
+        '  3 pagina NAVIGATORE: menu, voci, file, programmi e log (anche 97_REGOLE\NAVIGATORE_VOCI.md)',
+        '  4 TODO e 5 DONE generali, per argomento',
+        '  6 CLAUDE: principi, regole d''oro, indice per argomento',
+        '  7 PIANO di progetto e decisioni, 8 CATALOGO dei codici',
+        '  9 master plan di un solo livello (04_CASA, 05_COND, ...)',
+        'Generatore: 01_MASTER_PLAN\genera_master_plan.py; log in LOG\MASTER_PLAN.',
+        'Il master plan spiega, il navigatore avvia (regola 6 del navigatore).')))
+    $v.Add((Con-Aiuto (Macro 'R' 'RUST: avvia il master in DEBUG (controllo errori) o in RELEASE (versione definitiva)') '97_REGOLE\NAVIGATORE.md, sezione Avvio del master e dei micro' @(
+        'MENU R RUST: avvio del master (99_MASTER\master), il programma con la finestra MASTER RUST GENERALE.',
+        'Le due voci compilano SOLO SE SERVE: cargo confronta il codice con l''ultima compilazione;',
+        '  senza modifiche finisce in pochi secondi ("nessuna modifica"), con modifiche dice quanti crate ha compilato.',
+        '  1 MASTER DEBUG: 98_TARGET\debug\master.exe, di prova, più lento, con la finestra nera dei log accanto',
+        '  2 MASTER RELEASE: 98_TARGET\release\master.exe, definitivo, veloce, senza finestra nera (quello del cliente)',
+        'ORDINE: dopo una modifica prima la 1 (controllo errori), poi la 2 quando è tutto a posto.',
+        'Se la compilazione fallisce il master NON si avvia (si aprirebbe la versione vecchia):',
+        '  a video le ultime righe dell''errore, log completo in LOG\COMPILA.',
+        'Il collaudo (fmt, clippy, test) sta nel menu C.')))
+    $v.Add((Con-Aiuto (Macro 'C' 'COLLAUDO E CONTROLLI: fmt, clippy, test e controllo livelli') 'CLAUDE.md, sezione Collaudo' @(
+        'MENU C COLLAUDO E CONTROLLI: i controlli da fare prima di dichiarare finito un lavoro.',
+        '  1 collaudo: cargo fmt --all --check, cargo clippy --workspace -- -D warnings, cargo test --workspace',
+        '    (le righe di cargo in diretta; log in LOG\COLLAUDO)',
+        '  2 controllo dei livelli: il catalogo 03_CODICI\CODICI.csv contro le cartelle su disco (sola lettura;',
+        '    log in LOG\LIVELLI)',
+        'Se un controllo non è stato eseguito si dice; se un test fallisce si riporta l''output.')))
+    $v.Add((Con-Aiuto (Macro 'K' 'CATALOGO E MICRO: catalogo dei codici, raccordi, nuovo micro') '97_REGOLE\NOMI.md e 97_REGOLE\ACCESS.md' @(
+        'MENU K CATALOGO E MICRO: il catalogo dei codici e i database Access dei micro.',
+        'La fonte è 03_CODICI\CODICI.csv (in git): identità = (livello, codice), una riga per macro e per micro.',
+        '  1 controlla il catalogo (sola lettura)',
+        '  2 genera i raccordi CODICI_<COD>.MD nelle cartelle dei micro',
+        '  3 ricrea 03_CODICI.mdb dal csv (vista di lavoro in Access; il vecchio va in SALVATAGGI)',
+        '  4 nuovo micro: cartella dal modello, riga nel catalogo, crate nel workspace',
+        '  5 scanner Access: inventario e controllo dei nomi di un .mdb (su una copia, sola lettura)',
+        '  6 ricollega Access: tabelle collegate di un macro verso i database del macro stesso',
+        'Le voci che scrivono mostrano prima cosa faranno. Ordine tipico dopo un micro nuovo: 4, poi 3.')))
+    $v.Add((Con-Aiuto (Macro 'S' 'SALVATAGGI: salva cartelle, apri SALVATAGGI') '97_REGOLE\PROCESSO.md, sezione Salvataggi locali' @(
+        'MENU S SALVATAGGI: copie locali del progetto in SALVATAGGI (non su git; non sostituiscono commit e push).',
+        '  1 SALVA CARTELLE: sottomenu (T tutti, selezione con Spazio e G, U tutto in un archivio, R radice, console)',
+        '  2 apre la cartella SALVATAGGI',
+        'COME SALVA: un archivio incrementale al giorno per crate, SALVATAGGI\<NOME>_Backup\<NOME>_Backup_<AAAA_MM_GG>,',
+        '  zip fatto con 7-Zip e rinominato .GE614; non salva 98_TARGET, SALVATAGGI, LOG.',
+        '  Le cartelle MDB (database Access, grandi) si salvano a parte, solo quando si spuntano.',
+        'DOVE SI LEGGE: LOG\SALVATAGGI_LOCALI\SALVATAGGIO_<LUOGO>_LOG.MD, il riepilogo del giro, si apre da solo.',
+        'Non si cancella mai un salvataggio di un giorno precedente (regola d''oro 7): il vecchio nel cestino a mano.')))
+    $v.Add((Con-Aiuto (Macro 'G' 'CLAUDE E AMBIENTE: Claude, profili, log, finestra ATTIVITA') '97_REGOLE\PROCESSO.md, sezione Schede di Windows Terminal e Claude' @(
+        'MENU G CLAUDE E AMBIENTE: gli strumenti di lavoro.',
+        '  1 apre Claude in una nuova scheda di Windows Terminal, nella radice',
+        '  2 aggiorna i profili di Windows Terminal (uno per livello, con il suo colore; backup di settings.json)',
+        '  3 git status della sola radice (tutte le repository: menu H, voce 3)',
+        '  4 apre la cartella LOG',
+        '  5 finestra ATTIVITA CLAUDE: orologio e attività di Claude, in una finestra a parte',
+        'Claude di un livello o di un micro: menu L, dentro la cartella, voce C.')))
+    $v.Add((Con-Aiuto (Macro 'H' 'GIT: SALVA = commit + push di un progetto (con i suoi micro) o T = tutti, pull, report, GitHub') '97_REGOLE\PROCESSO.md, sezioni Git e File hash' @(
+        'MENU H GIT: salvare il lavoro su GitHub e controllarlo.',
+        'REPOSITORY: una per ogni macro, con dentro i suoi micro (RUST_04_CASA, ...), RUST_PROJECT per la radice',
+        '  e i servizi RUST_01_MASTER_PLAN, RUST_03_CODICI, RUST_99_MASTER, RUST_95_HASH. Tutte pubbliche.',
+        'LAVORO DI TUTTI I GIORNI:',
+        '  1 SALVA SU GIT = commit + push (il push sempre con SI) di un progetto o T = tutti',
+        '  2 PULL --ff-only (prima del pull il push), 3 STATO in dettaglio',
+        '  4 REPORT COMMIT e 5 REPORT PUSH, dal più recente',
+        'IMPOSTAZIONE (una volta): 6 piano e prerequisiti, 7 inizializza, U unisci i micro al macro,',
+        '  8 collega origin, B rigenera i bat git delle cartelle',
+        'HASH: 9 crea l''impronta di casa, A verifica questa copia contro quella di casa.',
+        'REGOLE: commit solo su richiesta, push solo con SI, mai --force; in ufficio niente commit (regola d''oro 8).')))
+    $v.Add((Con-Aiuto (Macro 'T' 'SUBLIME TEXT: riordina gli appunti personali (sezione IDEE), apri in Sublime') 'BAT\RIORDINA_APPUNTI.ps1 (intestazione)' @(
+        'MENU T SUBLIME TEXT: il file personale README_APPUNTI_PERSONALI.md (non va su git, non è una fonte).',
+        '  1 RIORDINA la sezione ## IDEE: rinumera argomenti (## NN) e idee (### NN.MM), il resto non cambia',
+        '  2 PROVA del riordino: mostra cosa cambierebbe, senza scrivere',
+        '  3 apre il file in Sublime Text',
+        'Idea nuova: "### TITOLO" in fondo al suo argomento; argomento nuovo: "## NOME"; lo script mette i numeri.')))
+    $v.Add((Con-Aiuto ([pscustomobject]@{ Tipo = 'livelli'; Chiave = 'L'; Testo = 'LIVELLI E CARTELLE: naviga 01, 02, 03... e i loro micro'; Path = ''; Blocco = $null }) '97_REGOLE\NAVIGATORE.md, sezione Uso' @(
+        'MENU L LIVELLI E CARTELLE: le cartelle del progetto, lette dal disco (crescono da sole).',
+        'MUOVERSI: Invio entra in una cartella, ESC sale di un livello, 0 o Home torna al menu principale, Q esce.',
+        'DENTRO UNA CARTELLA, le azioni (alcune solo dove servono):',
+        '  C Claude in quella cartella, S salva la cartella, M sua pagina nel master plan,',
+        '  G bat git della cartella, E Esplora risorse, D TODO del livello, R raccordo CODICI_<COD>.MD,',
+        '  N nuovo micro dentro il macro',
+        'Con ? dentro la cartella, la spiegazione di ognuna.')))
+    $v.Add((Sep 'AIUTO E USCITA'))
+    $v.Add((Voce-Aiuto))
     $v.Add(([pscustomobject]@{ Tipo = 'esci'; Chiave = 'Q'; Testo = 'ESCI dal navigatore'; Path = ''; Blocco = $null }))
     return $v
 }
@@ -517,73 +684,251 @@ function Voci-Macro($chiave) {
     switch ($chiave) {
         'P' {
             $v.Add((Sep 'MASTER PLAN'))
-            $v.Add((Voce '1' 'Avvia il master plan: lo aggiorna se serve e lo apre nel browser' { Az-MasterPlan '' $false }))
-            $v.Add((Voce '2' 'Rigenera il master plan (forzato, dopo modifiche a TODO, DONE, regole, catalogo) e aprilo' { Az-MasterPlan '' $true }))
-            $v.Add((Voce '3' 'Apri la pagina NAVIGATORE (specifiche dei menu)' { Az-MasterPlan '_s_navigatore' $false }))
-            $v.Add((Voce '4' 'Apri TODO generale (attivita da fare)' { Az-MasterPlan '_s_todo' $false }))
-            $v.Add((Voce '5' 'Apri DONE generale (cosa e fatto)' { Az-MasterPlan '_s_done' $false }))
-            $v.Add((Voce '6' 'Apri CLAUDE: regole di programmazione e tabella dei menu' { Az-MasterPlan '_s_claude' $false }))
-            $v.Add((Voce '7' 'Apri il PIANO di progetto e le decisioni' { Az-MasterPlan '_s_piano' $false }))
-            $v.Add((Voce '8' 'Apri il CATALOGO CODICI (tutti i progetti e i micro)' { Az-MasterPlan '_s_catalogo' $false }))
-            $v.Add((Voce '9' 'Apri il master plan di UN livello (04_CASA, 05_COND, ...): chiede il livello' { Az-MasterLivello }))
+            $v.Add((Con-Aiuto (Voce '1' 'Avvia il master plan: lo aggiorna se serve e lo apre nel browser' { Az-MasterPlan '' $false }) '97_REGOLE\PROCESSO.md, sezione Master plan' @(
+                'COSA FA: se una fonte (.md, catalogo, generatore, script di BAT) è più recente dell''HTML lo rigenera,',
+                '  poi apre 01_MASTER_PLAN\MASTER_PLAN.html nel browser. Non chiede nulla.',
+                'Stessa voce dell''azione rapida M del menu principale.')))
+            $v.Add((Con-Aiuto (Voce '2' 'Rigenera il master plan (forzato, dopo modifiche a TODO, DONE, regole, catalogo) e aprilo' { Az-MasterPlan '' $true }) '97_REGOLE\PROCESSO.md, sezione Master plan' @(
+                'COSA FA: rigenera SEMPRE (01_MASTER_PLAN\genera_master_plan.py), anche senza fonti più recenti, poi apre.',
+                'SCRIVE: 01_MASTER_PLAN\MASTER_PLAN.html (generale), <NN_PROGETTO>\MASTER_PLAN_<NN_PROGETTO>.html per',
+                '  ogni progetto (fuori da git) e 97_REGOLE\NAVIGATORE_VOCI.md (voci e aiuti del navigatore).',
+                'A VIDEO: i file scritti, gli AVVISI (per esempio una voce del navigatore senza aiuto) ed ESITO.',
+                'Log in LOG\MASTER_PLAN.',
+                'QUANDO: dopo modifiche a TODO, DONE, regole, catalogo o navigatore.',
+                'DOPO: controlla che la novità compaia nelle pagine (lista di chiusura del navigatore, passo 4).')))
+            $v.Add((Con-Aiuto (Voce '3' 'Apri la pagina NAVIGATORE (specifiche dei menu)' { Az-MasterPlan '_s_navigatore' $false }) '97_REGOLE\NAVIGATORE.md' @(
+                'Apre nel browser SERVIZI > NAVIGATORE: i menu e le voci con file, programmi e log (aggiorna prima se serve).',
+                'È la versione HTML di 97_REGOLE\NAVIGATORE_VOCI.md (generato).')))
+            $v.Add((Con-Aiuto (Voce '4' 'Apri TODO generale (attivita da fare)' { Az-MasterPlan '_s_todo' $false }) '97_REGOLE\PROCESSO.md, sezione Master plan' @(
+                'Apre nel browser la pagina del TODO generale (TODO.md della radice, per argomento); aggiorna prima se serve.')))
+            $v.Add((Con-Aiuto (Voce '5' 'Apri DONE generale (cosa e fatto)' { Az-MasterPlan '_s_done' $false }) '97_REGOLE\PROCESSO.md, sezione Master plan' @(
+                'Apre nel browser la pagina del DONE generale (DONE.md della radice, per argomento); aggiorna prima se serve.')))
+            $v.Add((Con-Aiuto (Voce '6' 'Apri CLAUDE: regole di programmazione e tabella dei menu' { Az-MasterPlan '_s_claude' $false }) '97_REGOLE\PROCESSO.md, sezione Master plan' @(
+                'Apre nel browser la pagina di CLAUDE.md: principi, regole d''oro, indice per argomento; aggiorna prima se serve.')))
+            $v.Add((Con-Aiuto (Voce '7' 'Apri il PIANO di progetto e le decisioni' { Az-MasterPlan '_s_piano' $false }) '97_REGOLE\PROCESSO.md, sezione Master plan' @(
+                'Apre nel browser PIANO_PROGETTO_RUST.md: fasi e decisioni (aperte e prese); aggiorna prima se serve.')))
+            $v.Add((Con-Aiuto (Voce '8' 'Apri il CATALOGO CODICI (tutti i progetti e i micro)' { Az-MasterPlan '_s_catalogo' $false }) '97_REGOLE\NOMI.md' @(
+                'Apre nel browser il catalogo dei codici (03_CODICI\CODICI.csv): tutti i progetti e i micro; aggiorna prima se serve.')))
+            $v.Add((Con-Aiuto (Voce '9' 'Apri il master plan di UN livello (04_CASA, 05_COND, ...): chiede il livello' { Az-MasterLivello }) '97_REGOLE\PROCESSO.md, sezione Master plan' @(
+                'CHIEDE il livello (elenco con le frecce) e apre <livello>\MASTER_PLAN_<livello>.html.',
+                'Se l''elenco è vuoto: rigenera con la voce 2 (le pagine di livello nascono insieme al generale).')))
         }
         'C' {
             $v.Add((Sep 'COLLAUDO E CONTROLLI'))
-            $v.Add((Voce '1' 'Collaudo: fmt, clippy, test' { Az-Collaudo }))
-            $v.Add((Voce '2' 'Controlla i livelli: catalogo contro cartelle su disco' { Esegui-Script 'CONTROLLA_LIVELLI.ps1' @() }))
+            $v.Add((Con-Aiuto (Voce '1' 'Collaudo: fmt, clippy, test' { Az-Collaudo }) 'CLAUDE.md, sezione Collaudo; 97_REGOLE\RUST.md' @(
+                'COSA FA, in ordine (tutti e tre, anche se uno fallisce):',
+                '  1. cargo fmt --all --check: il codice è formattato come vuole rustfmt (non modifica nulla)',
+                '  2. cargo clippy --workspace -- -D warnings: il controllore del codice; ogni avviso è un errore',
+                '     (controlla anche i commenti //! e /// richiesti dalla regola d''oro 11)',
+                '  3. cargo test --workspace: tutti i test',
+                'A VIDEO: le righe di cargo in diretta; per ogni passo OK o ERRORE con le ultime righe dell''errore.',
+                'DOVE SCRIVE: LOG\COLLAUDO\COL_<data_ora>_LOG.txt con l''output completo; in fondo ESITO OK o ERRORE.',
+                'QUANDO: prima di dichiarare finito un lavoro. Un passo fallito si corregge; se si dichiara, con l''output.',
+                'La prima volta (o dopo la Z) è lunga: 98_TARGET si ricompila.')))
+            $v.Add((Con-Aiuto (Voce '2' 'Controlla i livelli: catalogo contro cartelle su disco' { Esegui-Script 'CONTROLLA_LIVELLI.ps1' @() }) '97_REGOLE\DIPENDENZE.md e 97_REGOLE\NOMI.md' @(
+                'COSA FA: confronta il catalogo (03_CODICI\CODICI.csv) con le cartelle su disco. Non modifica nulla.',
+                'ERRORI: cartella o Cargo.toml mancanti per un ATTIVO, crate con nome diverso, cartella NN_XXXX fuori catalogo,',
+                '  TODO_/DONE_ mancanti, un CLAUDE.md fuori dalla radice. AVVISI: micro proposti non ancora creati.',
+                'DOVE SCRIVE: LOG\LIVELLI\LIV_<data_ora>_LOG.txt. Esito 0 OK, 1 avvisi, 2 errore.')))
         }
         'R' {
             $v.Add((Sep 'RUST: AVVIO DEL MASTER (compila solo se serve)'))
-            $v.Add((Voce '1' 'MASTER DEBUG: per controllare gli errori. Compila le ultime modifiche e avvia il master (con la finestra dei log)' { Az-Compila 'debug' }))
-            $v.Add((Voce '2' 'MASTER RELEASE: versione definitiva. Se ci sono modifiche le compila in release, poi avvia il master' { Az-Compila 'release' }))
+            $v.Add((Con-Aiuto (Voce '1' 'MASTER DEBUG: per controllare gli errori. Compila le ultime modifiche e avvia il master (con la finestra dei log)' { Az-Compila 'debug' }) '97_REGOLE\NAVIGATORE.md, sezione Avvio del master e dei micro' @(
+                'A COSA SERVE: controllare gli errori dopo una modifica.',
+                'COSA FA, in ordine:',
+                '  1. cargo build --workspace: compila solo le modifiche (senza modifiche: pochi secondi)',
+                '  2. a video "nessuna modifica dall''ultima compilazione" oppure quanti crate ha compilato',
+                '  3. avvia 98_TARGET\debug\master.exe: di prova, più lento, con la finestra nera dei log accanto',
+                'Se la compilazione fallisce il master NON si avvia (si aprirebbe la versione vecchia):',
+                '  a video le ultime 12 righe dell''errore.',
+                'DOVE SCRIVE: LOG\COMPILA\CMP_debug_<data_ora>_LOG.txt.',
+                'Il master scrive debug nel titolo e nella barra in alto (in colore di avviso).',
+                'DOPO: se è tutto a posto, voce 2 MASTER RELEASE.')))
+            $v.Add((Con-Aiuto (Voce '2' 'MASTER RELEASE: versione definitiva. Se ci sono modifiche le compila in release, poi avvia il master' { Az-Compila 'release' }) '97_REGOLE\NAVIGATORE.md, sezione Avvio del master e dei micro' @(
+                'A COSA SERVE: la versione definitiva, quella del cliente.',
+                'COSA FA, in ordine:',
+                '  1. cargo build --workspace --release: compila solo se ci sono modifiche non ancora compilate in release',
+                '  2. avvia 98_TARGET\release\master.exe: veloce, senza finestra nera',
+                'Se la compilazione fallisce il master NON si avvia: a video le ultime righe dell''errore.',
+                'DOVE SCRIVE: LOG\COMPILA\CMP_release_<data_ora>_LOG.txt.',
+                'Il master scrive release nel titolo e nella barra in alto (in verde).',
+                'QUANDO: dopo la voce 1, quando con il debug è tutto a posto. La prima release è lunga.')))
         }
         'K' {
             $v.Add((Sep 'CATALOGO E MICRO'))
-            $v.Add((Voce '1' 'Controlla il catalogo dei codici' { Esegui-Script 'GENERA_RACCORDI.ps1' @('-SoloControlli') }))
-            $v.Add((Voce '2' 'Genera i raccordi CODICI_<COD>.MD' { if (Chiedi-SI 'Scrivo i raccordi nelle cartelle dei micro.') { Esegui-Script 'GENERA_RACCORDI.ps1' @() } else { 1 } }))
-            $v.Add((Voce '3' 'Ricrea 03_CODICI.mdb dal csv (il vecchio va in SALVATAGGI)' { if (Chiedi-SI 'Ricreo il catalogo .mdb.') { Esegui-Script 'CREA_CATALOGO_MDB.ps1' @('-Ricrea') } else { 1 } }))
-            $v.Add((Voce '4' 'Nuovo micro' { Az-NuovoMicro '' '' }))
-            $v.Add((Voce '5' 'Scanner Access: inventario e controllo nomi di un .mdb (lavora su una copia)' { Az-ScannerMdb }))
+            $v.Add((Con-Aiuto (Voce '1' 'Controlla il catalogo dei codici' { Esegui-Script 'GENERA_RACCORDI.ps1' @('-SoloControlli') }) '97_REGOLE\NOMI.md' @(
+                'COSA FA: controlla 03_CODICI\CODICI.csv senza scrivere nulla (GENERA_RACCORDI.ps1 -SoloControlli).',
+                'ERRORI: (livello, codice) o crate doppi, padre mancante, cartella incoerente con livello e padre, cicli, formato dei codici.',
+                'AVVISI: cartella o crate non ancora creati (micro solo proposto).',
+                'DOVE SCRIVE: LOG\RACCORDI\RAC_<data_ora>_LOG.txt. Esito 0 OK, 1 avvisi, 2 errore.')))
+            $v.Add((Con-Aiuto (Voce '2' 'Genera i raccordi CODICI_<COD>.MD' { if (Chiedi-SI 'Scrivo i raccordi nelle cartelle dei micro.') { Esegui-Script 'GENERA_RACCORDI.ps1' @() } else { 1 } }) '97_REGOLE\NOMI.md' @(
+                'COSA FA: gli stessi controlli della voce 1; senza errori scrive CODICI_<COD>.MD in ogni cartella che esiste.',
+                '  Un raccordo scritto a mano (senza intestazione GENERATO) non si tocca. I raccordi non si modificano: si cambia il csv.',
+                'DOVE SCRIVE: le cartelle dei micro; log in LOG\RACCORDI.',
+                'QUANDO: dopo ogni modifica a CODICI.csv.')))
+            $v.Add((Con-Aiuto (Voce '3' 'Ricrea 03_CODICI.mdb dal csv (il vecchio va in SALVATAGGI)' { if (Chiedi-SI 'Ricreo il catalogo .mdb.') { Esegui-Script 'CREA_CATALOGO_MDB.ps1' @('-Ricrea') } else { 1 } }) '97_REGOLE\ACCESS.md' @(
+                'COSA FA: ricrea 03_CODICI\03_CODICI.mdb dallo schema, importa CODICI.csv e controlla che coincidano.',
+                '  Il vecchio .mdb non si cancella: va in SALVATAGGI\03_CODICI_Backup. Il .mdb è una vista: la fonte è il csv.',
+                'DOVE SCRIVE: LOG\CATALOGO\CAT_<data_ora>_LOG.txt.',
+                'QUANDO: dopo una riga nuova nel catalogo (per esempio dopo la voce 4).')))
+            $v.Add((Con-Aiuto (Voce '4' 'Nuovo micro' { Az-NuovoMicro '' '' }) '97_REGOLE\NOMI.md e 97_REGOLE\DIPENDENZE.md' @(
+                'CHIEDE, in ordine:',
+                '  1. il codice: 3 o 4 lettere maiuscole (unico dentro il macro), oppure DFnn / TBnn / UTnn',
+                '  2. se il codice non è ancora nel catalogo: livello del progetto (04-09), codice del padre, nome esteso',
+                'COSA FA:',
+                '  1. PROVA: mostra cosa farebbe, senza scrivere nulla',
+                '  2. alla conferma: crea la cartella e i file dal modello 02_BASE\TEMPLATE_MICRO,',
+                '     aggiunge la riga a 03_CODICI\CODICI.csv (se nuovo) e il crate ai members di Cargo.toml,',
+                '     rigenera i raccordi CODICI_<COD>.MD e prova cargo check -p <crate>',
+                'Non cancella e non sovrascrive mai un file. Un codice già nel catalogo si completa soltanto.',
+                'DOVE SCRIVE: LOG\NUOVO_MICRO\NMI_<data_ora>_LOG.txt.',
+                'DOPO: menu K, voce 3 (il .mdb del catalogo non si aggiorna da solo); i bat git con menu H, voce B.')))
+            $v.Add((Con-Aiuto (Voce '5' 'Scanner Access: inventario e controllo nomi di un .mdb (lavora su una copia)' { Az-ScannerMdb }) '97_REGOLE\ACCESS.md, sezione Lettura della struttura (scanner)' @(
+                'CHIEDE: il percorso del .mdb.',
+                'COSA FA: lavora su una copia in %TEMP%, in sola lettura: inventario degli oggetti e controllo dei nomi.',
+                'DOVE SCRIVE: 03_CODICI\OGGETTI\OGGETTI_<mdb>.csv (in git). Il database non si modifica.')))
+            $v.Add((Con-Aiuto (Voce '6' 'Ricollega Access: le tabelle collegate di un macro verso i suoi database (prima una prova)' { Az-RicollegaMdb }) '97_REGOLE\ACCESS.md' @(
+                'REGOLA: ogni tabella collegata punta al database del macro in cui la tabella è locale (il proprietario),',
+                '  mai a un altro macro o a cartelle fuori dal progetto.',
+                'CHIEDE: la cartella del macro (per esempio 05_COND).',
+                'COSA FA, in ordine:',
+                '  1. PROVA (-Prova): elenca cosa cambierebbe, senza toccare i database',
+                '  2. alla conferma ricollega le tabelle come nella prova',
+                '  3. ultima domanda: togliere anche i collegamenti senza origine nel macro (ROTTO nella prova)',
+                'QUANDO: dopo aver spostato o rinominato un database del macro; una tabella che sta fuori',
+                '  si importa prima nel database di un micro del macro, che ne diventa il proprietario.')))
         }
         'S' {
             $v.Add((Sep 'SALVATAGGI'))
-            $v.Add(((Voce '1' 'SALVA CARTELLE: menu di salvataggio (T tutti, selezione di piu cartelle, console)' { Menu-Salva }) | Add-Member -NotePropertyName Sim -NotePropertyValue $true -PassThru))
-            $v.Add((Voce '2' 'Apri la cartella SALVATAGGI' { Start-Process explorer.exe (Join-Path $Radice 'SALVATAGGI'); 0 }))
+            $v.Add((Con-Aiuto ((Voce '1' 'SALVA CARTELLE: menu di salvataggio (T tutti, selezione di piu cartelle, console)' { Menu-Salva }) | Add-Member -NotePropertyName Sim -NotePropertyValue $true -PassThru) '97_REGOLE\PROCESSO.md, sezioni Salvataggi locali e Log' @(
+                'Apre il sottomenu SALVA CARTELLE (BAT\SALVATAGGIO_LOCALE_7ZIP.BAT): per ogni cartella la data',
+                '  dell''ultimo salvataggio.',
+                'TASTI:',
+                '  T TUTTI: prima crea l''impronta HASH, poi salva ogni cartella 01-99 una per una e la radice',
+                '    (le cartelle MDB no); in cima al riepilogo il blocco HASH = OK',
+                '  Spazio spunta una riga, G salva le spuntate (anche le cartelle ...\MDB), X toglie le spunte',
+                '  U tutto il progetto in un archivio solo (no MDB), R solo la radice (file liberi, .git, .cargo, BAT)',
+                '  C console del bat (scegli tu), V apre SALVATAGGI, L rilegge il riepilogo dell''ultimo giro',
+                '  Invio o ESC torna al menu',
+                'DOVE SCRIVE: SALVATAGGI\<NOME>_Backup\<NOME>_Backup_<AAAA_MM_GG>\ (archivio .GE614 incrementale del giorno);',
+                '  riepilogo del giro in LOG\SALVATAGGI_LOCALI\SALVATAGGIO_<LUOGO>_LOG.MD, aperto nel Blocco note,',
+                '  con una riga per cartella (esito, avvisi, errori, log) ed ESITO DEL GIRO.',
+                'Non cancella e non sovrascrive mai un archivio di un giorno precedente.')))
+            $v.Add((Con-Aiuto (Voce '2' 'Apri la cartella SALVATAGGI' { Start-Process explorer.exe (Join-Path $Radice 'SALVATAGGI'); 0 }) '97_REGOLE\PROCESSO.md, sezione Salvataggi locali' @(
+                'Apre SALVATAGGI in Esplora risorse. Il vecchio si manda nel cestino solo a mano (regola d''oro 7).')))
         }
         'H' {
             $v.Add((Sep 'GIT: SALVARE IL LAVORO - il commit attiva anche il push (con SI); i micro sono dentro la repository del macro'))
-            $v.Add((Voce '1' 'SALVA SU GIT = COMMIT + PUSH (T = collettivo, oppure un progetto: il macro con i suoi micro dentro): messaggio, commit, poi push con SI' { Az-GitRep 'Salva' }))
-            $v.Add((Voce '2' 'PULL: di un progetto o T = tutti; solo --ff-only e solo senza commit da inviare' { Az-GitRep 'Pull' }))
-            $v.Add((Voce '3' 'STATO in dettaglio: i file modificati di ogni repository (sola lettura)' { Az-GitTutte }))
+            $v.Add((Con-Aiuto (Voce '1' 'SALVA SU GIT = COMMIT + PUSH (T = collettivo, oppure un progetto: il macro con i suoi micro dentro): messaggio, commit, poi push con SI' { Az-GitRep 'Salva' }) '97_REGOLE\PROCESSO.md, sezione Git' @(
+                'CHIEDE, in ordine:',
+                '  1. il progetto: un macro (con tutti i suoi micro dentro), la sola radice RUST_PROJECT, o T = tutti;',
+                '     accanto a ognuno lo stato: modifiche, commit da inviare, non collegata a GitHub',
+                '  2. il messaggio del commit (solo se ci sono modifiche; vuoto = annulla)',
+                'COSA FA, in ordine:',
+                '  1. commit delle repository scelte (con T: anche l''impronta HASH, prima di RUST_95_HASH)',
+                '  2. mostra cosa parte e dove, poi PUSH solo se scrivi SI',
+                '     senza SI i commit restano locali e partono con il prossimo SALVA (anche senza modifiche nuove)',
+                '  3. una repository senza origin si collega da sola; se non esiste su GitHub si salta e alla fine',
+                '     compare nell''elenco da creare, con il suo bat GIT_<COD>_7_CREA_GITHUB.BAT',
+                'RIFIUTA il commit se un micro ha ancora un suo .git (menu H, voce U) o se manca il blocco .gitignore.',
+                'DOVE SCRIVE: LOG\GIT\GIT_<LUOGO>_LOG.MD, riscritto a ogni SALVA e aperto nel Blocco note:',
+                '  tabella REPOSITORY / COMMIT / PUSH, totali, ESITO, avvisi ed errori. Storico in GIT_Salva_*_LOG.txt.',
+                'Mai --force. In ufficio niente commit (regola d''oro 8).')))
+            $v.Add((Con-Aiuto (Voce '2' 'PULL: di un progetto o T = tutti; solo --ff-only e solo senza commit da inviare' { Az-GitRep 'Pull' }) '97_REGOLE\PROCESSO.md, sezione Git' @(
+                'CHIEDE: il progetto (macro con i suoi micro, radice) o T = tutti.',
+                'COSA FA: git pull --ff-only di ogni repository scelta.',
+                'RIFIUTA (e non tocca nulla) se ci sono commit da inviare (prima del pull il push),',
+                '  modifiche locali o storie diverse da GitHub.',
+                'QUANDO: in ufficio o a San Giorno per avere il lavoro salvato a casa.',
+                '  La sola radice si aggiorna già all''avvio del navigatore (fuori casa); i macro con questa voce o con la Z.',
+                'DOPO: menu H, voce A (verifica hash) per controllare che la copia sia uguale a quella di casa.')))
+            $v.Add((Con-Aiuto (Voce '3' 'STATO in dettaglio: i file modificati di ogni repository (sola lettura)' { Az-GitTutte }) '97_REGOLE\PROCESSO.md, sezione Git' @(
+                'Sola lettura: git status di RUST_PROJECT e di ogni repository dei macro, con i file modificati.')))
             $v.Add((Sep 'REPORT: cosa e'' stato salvato (dal piu recente; COLLETTIVO = piu repository insieme)'))
-            $v.Add((Voce '4' 'REPORT COMMIT: i salvataggi, collettivi e singoli, con le repository e i codici dei commit' { Esegui-Script 'GIT_REPOSITORY.ps1' @('-Azione', 'ReportCommit', '-Tutte') }))
-            $v.Add((Voce '5' 'REPORT PUSH: gli invii a GitHub, collettivi e singoli, con quanti commit per repository' { Esegui-Script 'GIT_REPOSITORY.ps1' @('-Azione', 'ReportPush', '-Tutte') }))
+            $v.Add((Con-Aiuto (Voce '4' 'REPORT COMMIT: i salvataggi, collettivi e singoli, con le repository e i codici dei commit' { Esegui-Script 'GIT_REPOSITORY.ps1' @('-Azione', 'ReportCommit', '-Tutte') }) '97_REGOLE\PROCESSO.md, sezione Git' @(
+                'Sola lettura: i commit dal più recente, con repository e codici; COLLETTIVO = stesso messaggio, stesso giorno,',
+                '  in più repository. Il report resta anche in LOG\GIT.')))
+            $v.Add((Con-Aiuto (Voce '5' 'REPORT PUSH: gli invii a GitHub, collettivi e singoli, con quanti commit per repository' { Esegui-Script 'GIT_REPOSITORY.ps1' @('-Azione', 'ReportPush', '-Tutte') }) '97_REGOLE\PROCESSO.md, sezione Git' @(
+                'Sola lettura: gli invii a GitHub dal più recente, con quanti commit per repository;',
+                '  COLLETTIVO = invii a meno di 5 minuti l''uno dall''altro. Il report resta anche in LOG\GIT.')))
             $v.Add((Sep 'REPOSITORY SU GITHUB (si imposta una volta)'))
-            $v.Add((Voce '6' 'Piano delle repository RUST_<NN>_<COD> (una per macro, micro dentro) e controllo dei prerequisiti: sola lettura' { Esegui-Script 'GITHUB_PIANO.ps1' @() }))
-            $v.Add((Voce '7' 'Inizializza le repository: git init per cartella e blocco .gitignore dal catalogo (una o T = tutte; nessun commit)' { Az-GitRep 'Inizializza' }))
-            $v.Add((Voce 'U' 'UNISCI I MICRO AL MACRO: il .git di un micro (vecchia regola) va in SALVATAGGI\GIT_MICRO_Backup, poi .gitignore del macro (nessun commit)' { Az-GitRep 'Unisci' }))
-            $v.Add((Voce '8' 'Collega origin su GitHub (una o T = tutte): dopo aver creato la repository sul sito; chiede l''account' { Az-GitRep 'Remote' }))
-            $v.Add((Voce 'B' 'BAT GIT DELLE CARTELLE: rigenera in ogni cartella i GIT_<COD>_*.BAT (si usano da Esplora risorse o, dentro la cartella, con la voce G)' { Esegui-Script 'GENERA_BAT_GIT.ps1' @() }))
+            $v.Add((Con-Aiuto (Voce '6' 'Piano delle repository RUST_<NN>_<COD> (una per macro, micro dentro) e controllo dei prerequisiti: sola lettura' { Esegui-Script 'GITHUB_PIANO.ps1' @() }) '97_REGOLE\PROCESSO.md, sezione Git' @(
+                'Sola lettura: le repository RUST_<NN>_<COD> previste dal catalogo e cosa manca (git, origin, micro da unire).',
+                'Non crea, non fa commit e non fa push. Log: LOG\GITHUB\GHB_<data_ora>_LOG.txt.')))
+            $v.Add((Con-Aiuto (Voce '7' 'Inizializza le repository: git init per cartella e blocco .gitignore dal catalogo (una o T = tutte; nessun commit)' { Az-GitRep 'Inizializza' }) '97_REGOLE\PROCESSO.md, sezione Git' @(
+                'CHIEDE: una cartella o T = tutte.',
+                'COSA FA: git init dove manca e blocco .gitignore generato dal catalogo. Nessun commit.',
+                'QUANDO: una volta, per un macro o un servizio nuovo.')))
+            $v.Add((Con-Aiuto (Voce 'U' 'UNISCI I MICRO AL MACRO: il .git di un micro (vecchia regola) va in SALVATAGGI\GIT_MICRO_Backup, poi .gitignore del macro (nessun commit)' { Az-GitRep 'Unisci' }) '97_REGOLE\PROCESSO.md, sezione Git' @(
+                'COSA FA: il .git di un micro della vecchia regola non si cancella, va in SALVATAGGI\GIT_MICRO_Backup;',
+                '  poi riscrive il .gitignore del macro. Nessun commit.',
+                'QUANDO: se il commit di un macro rifiuta perché un micro ha ancora un suo .git.')))
+            $v.Add((Con-Aiuto (Voce '8' 'Collega origin su GitHub (una o T = tutte): dopo aver creato la repository sul sito; chiede l''account' { Az-GitRep 'Remote' }) '97_REGOLE\PROCESSO.md, sezione Git' @(
+                'CHIEDE: una cartella o T = tutte, poi l''account GitHub.',
+                'COSA FA: imposta origin https://github.com/<account>/RUST_<NN>_<COD>.git; un origin già impostato non si cambia.',
+                'PRIMA: crea sul sito la repository vuota (lo script non crea repository su GitHub).')))
+            $v.Add((Con-Aiuto (Voce 'B' 'BAT GIT DELLE CARTELLE: rigenera in ogni cartella i GIT_<COD>_*.BAT (si usano da Esplora risorse o, dentro la cartella, con la voce G)' { Esegui-Script 'GENERA_BAT_GIT.ps1' @() }) '97_REGOLE\PROCESSO.md, sezione Git' @(
+                'COSA FA: riscrive in ogni cartella del catalogo e nei servizi i 7 bat GIT_<COD>_<N>_<ATTIVITA>.BAT',
+                '  (stato, salva, pull, report commit e push, apri e crea su GitHub). Sono generati: non si modificano a mano.',
+                'Log: LOG\GIT\GENERA_BAT_GIT_<data_ora>_LOG.txt.')))
             $v.Add((Sep 'HASH'))
-            $v.Add((Voce '9' 'HASH: crea il file hash dell''originale (CASA); si crea anche a ogni commit collettivo e a ogni salvataggio collettivo' { Az-Hash 'Genera' }))
-            $v.Add((Voce 'A' 'HASH: verifica questa copia contro l''originale (dopo il pull su un altro PC: ufficio, San Giorno)' { Az-Hash 'Verifica' }))
+            $v.Add((Con-Aiuto (Voce '9' 'HASH: crea il file hash dell''originale (CASA); si crea anche a ogni commit collettivo e a ogni salvataggio collettivo' { Az-Hash 'Genera' }) '97_REGOLE\PROCESSO.md, sezione File hash di controllo' @(
+                'A COSA SERVE: l''impronta di casa, per controllare che una copia su un altro PC sia identica.',
+                'COSA FA: scrive 95_HASH\HASH_RUST_CASA.txt (95_HASH\HASH_RUST.ps1 -Azione Genera):',
+                '  [REPOSITORY] con il commit di ognuna, [FILE] con lo SHA-256 di ogni file di codice',
+                '  (.rs .toml .lock .md .ps1 .bat .py .csv .sql, .gitignore, .gitattributes; senza i CR di fine riga);',
+                '  esclusi log, salvataggi, build, .mdb, HTML generati.',
+                'SI CREA ANCHE DA SOLO: a ogni commit collettivo (SALVA con T) e a ogni salvataggio T.',
+                'QUANDO a mano: a casa, che è l''originale. Esito 0 OK, 2 errore.')))
+            $v.Add((Con-Aiuto (Voce 'A' 'HASH: verifica questa copia contro l''originale (dopo il pull su un altro PC: ufficio, San Giorno)' { Az-Hash 'Verifica' }) '97_REGOLE\PROCESSO.md, sezione File hash di controllo' @(
+                'COSA FA: confronta questa copia con 95_HASH\HASH_RUST_CASA.txt (l''impronta dell''ultimo SALVA di casa)',
+                '  e scrive 95_HASH\CONFRONTO_RUST_<LUOGO>.txt con i file diversi, mancanti o in più.',
+                'IL LUOGO è quello scelto all''avvio del navigatore; a casa vale PROVA_CASA (e mostra come differenze',
+                '  le modifiche non ancora salvate).',
+                'QUANDO: in ufficio o a San Giorno, dopo un pull. Dopo la Z non serve: la Z lo fa da sola.',
+                'ESITO: 0 identico, 1 differenze, 2 errore.')))
         }
         'T' {
             $v.Add((Sep 'SUBLIME TEXT: README_APPUNTI_PERSONALI.md'))
-            $v.Add((Voce '1' 'RIORDINA le idee: rinumera argomenti (##) e idee (###), sposta le idee fuori argomento in DA SMISTARE; il resto del file non cambia' { Az-RiordinaAppunti $false }))
-            $v.Add((Voce '2' 'PROVA del riordino: mostra cosa cambierebbe, senza scrivere il file (risultato nel log LOG\APPUNTI)' { Az-RiordinaAppunti $true }))
-            $v.Add((Voce '3' 'Apri README_APPUNTI_PERSONALI.md in Sublime Text' { Az-ApriSublime (Join-Path $Radice 'README_APPUNTI_PERSONALI.md') }))
+            $v.Add((Con-Aiuto (Voce '1' 'RIORDINA le idee: rinumera argomenti (##) e idee (###), sposta le idee fuori argomento in DA SMISTARE; il resto del file non cambia' { Az-RiordinaAppunti $false }) 'BAT\RIORDINA_APPUNTI.ps1 (intestazione)' @(
+                'COSA FA: nella sezione ## IDEE di README_APPUNTI_PERSONALI.md rinumera argomenti (## NN) e idee (### NN.MM);',
+                '  le idee prima del primo argomento vanno in DA SMISTARE; il resto del file non cambia.',
+                'PRIMA: salva il file se è aperto in Sublime con modifiche. Copia del file in SALVATAGGI\RADICE_Backup.',
+                'Per vedere prima cosa cambia: voce 2.')))
+            $v.Add((Con-Aiuto (Voce '2' 'PROVA del riordino: mostra cosa cambierebbe, senza scrivere il file (risultato nel log LOG\APPUNTI)' { Az-RiordinaAppunti $true }) 'BAT\RIORDINA_APPUNTI.ps1 (intestazione)' @(
+                'Come la voce 1 ma senza scrivere il file: mostra cosa cambierebbe; risultato in LOG\APPUNTI.')))
+            $v.Add((Con-Aiuto (Voce '3' 'Apri README_APPUNTI_PERSONALI.md in Sublime Text' { Az-ApriSublime (Join-Path $Radice 'README_APPUNTI_PERSONALI.md') }) 'BAT\RIORDINA_APPUNTI.ps1 (intestazione)' @(
+                'Apre il file in Sublime Text (cercato in C:\Program Files). Sublime tiene aperta la cartella: chiudilo',
+                '  prima di rinominare o spostare cartelle.')))
         }
         'G' {
             $v.Add((Sep 'CLAUDE E AMBIENTE'))
-            $v.Add((Voce '1' 'Apri Claude in una nuova scheda (RUST_PROJECT)' { Az-Claude $Radice }))
-            $v.Add((Voce '2' 'Aggiorna i profili di Windows Terminal' { if (Chiedi-SI 'Aggiorno settings.json di Windows Terminal (con backup).') { Esegui-Script 'AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1' @() } else { 1 } }))
-            $v.Add((Voce '3' 'Stato di git della sola radice RUST_PROJECT (tutte le repository: menu H, voce 3)' { Az-Git }))
-            $v.Add((Voce '4' 'Apri la cartella dei log' { Start-Process explorer.exe (Join-Path $Radice 'LOG'); 0 }))
-            $v.Add((Voce '5' 'ATTIVITA DI CLAUDE: apre a destra la finestra con stato, orologio e ultime attivita (si apre da sola all''avvio di Claude)' { Esegui-Script 'ATTIVITA_CLAUDE.ps1' @('-Apri') }))
+            $v.Add((Con-Aiuto (Voce '1' 'Apri Claude in una nuova scheda (RUST_PROJECT)' { Az-Claude $Radice }) '97_REGOLE\PROCESSO.md, sezione Schede di Windows Terminal e Claude' @(
+                'Apre Claude in una nuova scheda di Windows Terminal nella radice (AVVIA_CLAUDE_RUST_PROJECT.bat).',
+                'Per un livello o un micro: menu L, dentro la cartella, voce C.')))
+            $v.Add((Con-Aiuto (Voce '2' 'Aggiorna i profili di Windows Terminal' { if (Chiedi-SI 'Aggiorno settings.json di Windows Terminal (con backup).') { Esegui-Script 'AVVIA_CLAUDE_AGGIORNA_PROFILI_WT.ps1' @() } else { 1 } }) '97_REGOLE\PROCESSO.md, sezione Schede di Windows Terminal e Claude' @(
+                'COSA FA: un profilo per la radice, per ogni livello NN_CODICE e per BAT, ognuno con il suo colore, che apre claude lì.',
+                '  Prima di scrivere fa il backup di settings.json; i profili ACCESS del vecchio progetto non si toccano.',
+                'QUANDO: quando nasce un livello nuovo.')))
+            $v.Add((Con-Aiuto (Voce '3' 'Stato di git della sola radice RUST_PROJECT (tutte le repository: menu H, voce 3)' { Az-Git }) '97_REGOLE\PROCESSO.md, sezione Git' @(
+                'Sola lettura: git status della sola radice RUST_PROJECT. Tutte le repository: menu H, voce 3.')))
+            $v.Add((Con-Aiuto (Voce '4' 'Apri la cartella dei log' { Start-Process explorer.exe (Join-Path $Radice 'LOG'); 0 }) '97_REGOLE\PROCESSO.md, sezione Log' @(
+                'Apre LOG in Esplora risorse: una cartella per funzione, un file nuovo a ogni esecuzione,',
+                '  e il registro del luogo NAVIGATORE_<LUOGO>_LOG.MD. I log non si cancellano (regola d''oro 7).')))
+            $v.Add((Con-Aiuto (Voce '5' 'ATTIVITA DI CLAUDE: apre la finestra a parte con stato, orologio e ultime attivita (si apre da sola all''avvio di Claude)' { Esegui-Script 'ATTIVITA_CLAUDE.ps1' @('-Apri') }) '97_REGOLE\PROCESSO.md, sezione Schede di Windows Terminal e Claude' @(
+                'COSA FA: apre la finestra ATTIVITA CLAUDE in una finestra di Windows Terminal a parte (wt -w ATTIVITA);',
+                '  se è già aperta non ne apre una seconda.',
+                'COSA MOSTRA: in alto lo stato con l''orologio (da quanto dura):',
+                '  LAVORO (un comando in corso), RAGIONO (tra un comando e l''altro), ASPETTO TE (permesso o risposta),',
+                '  FERMO (ha finito); sotto, le attività dalla più recente (in alto) alla precedente.',
+                'DA DOVE: gli hook di .claude\settings.local.json chiamano BAT\attivita_claude.py, che scrive',
+                '  LOG\CLAUDE_ATTIVITA\CLAUDE_ATTIVITA_<AAAA_MM_GG>.log.',
+                'Si apre da sola all''avvio di Claude. Se resta vuota (NESSUNA ATTIVITA REGISTRATA OGGI) mancano gli hook:',
+                '  .claude non va su git e non torna con un pull o con la Z.')))
         }
     }
-    $v.Add((Sep 'USCITA'))
+    $v.Add((Sep 'AIUTO E USCITA'))
+    $v.Add((Voce-Aiuto))
     $v.Add((Torna 'ESCI: torna al menu principale (anche ESC)'))
     return $v
 }
@@ -594,20 +939,39 @@ function Voci-Nodo($path) {
         $v.Add((Sep 'LIVELLI E CARTELLE (frecce + Invio)'))
     } else {
         $v.Add((Sep 'AZIONI SU QUESTA CARTELLA'))
-        $v.Add((Voce 'C' 'Apri Claude qui (scheda con il profilo del livello)' { Az-Claude $path }))
+        $v.Add((Con-Aiuto (Voce 'C' 'Apri Claude qui (scheda con il profilo del livello)' { Az-Claude $path }) '97_REGOLE\PROCESSO.md, sezione Schede di Windows Terminal e Claude' @(
+            'Apre Claude in una nuova scheda, con il profilo del livello, partendo da questa cartella.')))
         $nome = $rel
-        if ($rel -match '^\d\d_') { $v.Add((Voce 'S' "Salva questa cartella ($rel)" { Az-Salva $nome })) }
+        if ($rel -match '^\d\d_') {
+            $v.Add((Con-Aiuto (Voce 'S' "Salva questa cartella ($rel)" { Az-Salva $nome }) '97_REGOLE\PROCESSO.md, sezione Salvataggi locali' @(
+                'Salva solo questa cartella (con i micro sotto, senza MDB) in SALVATAGGI, archivio incrementale del giorno.',
+                'Il riepilogo del giro si apre nel Blocco note. Più cartelle insieme: menu S, voce 1.')))
+        }
         $mpid = $rel -replace '\\', '/'
         if ($rel -notmatch '^\d\d_') { $mpid = '' }
-        $v.Add((Voce 'M' 'Apri la pagina di questa cartella nel master plan' { Az-MasterPlan $mpid $false }))
-        if (Get-ChildItem -LiteralPath $path -File -Filter 'GIT_*.BAT' -ErrorAction SilentlyContinue) { $v.Add((Voce 'G' 'GIT di questa cartella: i bat GIT_*.BAT (stato, salva, pull, report, apri o crea su GitHub)' { Az-BatGit $path })) }
-        $v.Add((Voce 'E' 'Apri in Esplora risorse' { Start-Process explorer.exe $path; 0 }))
-        $v.Add((Voce 'D' 'Mostra TODO_<cartella>.md' { Az-Mostra (Join-Path $path ('TODO_' + (Split-Path $path -Leaf) + '.md')) 40 }))
+        $v.Add((Con-Aiuto (Voce 'M' 'Apri la pagina di questa cartella nel master plan' { Az-MasterPlan $mpid $false }) '97_REGOLE\PROCESSO.md, sezione Master plan' @(
+            'Apre nel browser la pagina di questa cartella nel master plan (aggiorna prima se serve).')))
+        if (Get-ChildItem -LiteralPath $path -File -Filter 'GIT_*.BAT' -ErrorAction SilentlyContinue) {
+            $v.Add((Con-Aiuto (Voce 'G' 'GIT di questa cartella: i bat GIT_*.BAT (stato, salva, pull, report, apri o crea su GitHub)' { Az-BatGit $path }) '97_REGOLE\PROCESSO.md, sezione Git' @(
+                'Elenco dei bat GIT_<COD>_*.BAT della cartella: stato, salva, pull, report, apri o crea su GitHub.',
+                'Valgono per questa cartella con i micro sotto; per un micro push e pull valgono per tutta la repository del macro.')))
+        }
+        $v.Add((Con-Aiuto (Voce 'E' 'Apri in Esplora risorse' { Start-Process explorer.exe $path; 0 }) '97_REGOLE\NAVIGATORE.md, sezione Uso' @(
+            'Apre questa cartella in Esplora risorse.')))
+        $v.Add((Con-Aiuto (Voce 'D' 'Mostra TODO_<cartella>.md' { Az-Mostra (Join-Path $path ('TODO_' + (Split-Path $path -Leaf) + '.md')) 40 }) '97_REGOLE\DIPENDENZE.md, R6' @(
+            'Mostra a video le prime 40 righe di TODO_<cartella>.md: dove ripartire nel livello (max 3 attività ATTIVE).')))
         if ($cat.ContainsKey($rel)) {
             $riga = $cat[$rel]; $liv = $riga.Livello; $cod = $riga.Codice
-            $v.Add((Voce 'R' "Mostra il raccordo CODICI_$cod.MD" { Az-Mostra (Join-Path $path "CODICI_$cod.MD") 60 }))
-            if (([int]$liv -ge 4 -and [int]$liv -le 9) -or [int]$liv -eq 96) { $v.Add((Voce 'N' "Nuovo micro dentro $cod" { Az-NuovoMicro $liv $cod })) }
+            $v.Add((Con-Aiuto (Voce 'R' "Mostra il raccordo CODICI_$cod.MD" { Az-Mostra (Join-Path $path "CODICI_$cod.MD") 60 }) '97_REGOLE\NOMI.md' @(
+                'Mostra a video CODICI_<COD>.MD, generato dal catalogo: identità, padre, crate, link al master plan.',
+                'Non si modifica a mano: si cambia CODICI.csv e si rigenera (menu K, voce 2).')))
+            if (([int]$liv -ge 4 -and [int]$liv -le 9) -or [int]$liv -eq 96) {
+                $v.Add((Con-Aiuto (Voce 'N' "Nuovo micro dentro $cod" { Az-NuovoMicro $liv $cod }) '97_REGOLE\NOMI.md e 97_REGOLE\DIPENDENZE.md' @(
+                    'Come menu K, voce 4, con livello e padre già presi da questa cartella: chiede codice e nome,',
+                    '  mostra cosa farebbe, poi crea il micro. DOPO: menu K, voce 3.')))
+            }
         }
+        $v.Add((Voce-Aiuto))
         $v.Add((Sep 'CARTELLE CONTENUTE (frecce + Invio)'))
     }
     $sub = Get-ChildItem -LiteralPath $path -Directory -ErrorAction SilentlyContinue | Where-Object { $nascoste -notcontains $_.Name } | Sort-Object Name
@@ -652,12 +1016,13 @@ function Mostra($pila, $voci, $sel, $in) {
     Write-Host ('  {0}  |  {1}  ' -f $etich, $titolo) -ForegroundColor $fg -BackgroundColor $col
     Write-Host ''
     $h = 40; try { $h = $Host.UI.RawUI.WindowSize.Height } catch {}
-    $vis = [Math]::Max(6, $h - 16)
+    $visBase = [Math]::Max(6, $h - 16)
+    $vis = $visBase
     $inizio = [Math]::Max(0, [Math]::Min($sel - [int]($vis / 2), $voci.Count - $vis))
     $fine = [Math]::Min($voci.Count, $inizio + $vis)
     # menu principale e sottomenu: due colonne se la finestra e' larga (Sinistra/Destra cambiano colonna); il testo intero della voce scelta sta sotto
     $meta = [int][Math]::Ceiling($voci.Count / 2)
-    $script:due = (($macro -or $pila.Count -eq 1) -and $w -ge 100 -and $meta -le $vis)
+    $script:due = (($macro -or $pila.Count -eq 1) -and $w -ge 100 -and $meta -le $visBase)
     if ($script:due) {
         $script:meta = $meta
         $cw = [int](($w - 4) / 2)
@@ -691,9 +1056,9 @@ function Mostra($pila, $voci, $sel, $in) {
     if (-not $script:due -and $fine -lt $voci.Count) { Write-Host "   ... ($($voci.Count - $fine) sotto)" -ForegroundColor DarkGray }
     Write-Host $stelle -ForegroundColor Yellow
     $lr = ''; if ($script:due) { $lr = '   sinistra/destra: colonna' }
-    if ($macro) { $f = "$su$giu scegli$lr   Invio esegue   numero: voce diretta   ESC o 0 torna al menu principale   Q esci" }
-    elseif ($liv -eq 0) { $f = "$su$giu scegli$lr   Invio apre il menu o esegue   lettera: azione o menu diretti   ESC o Q esce" }
-    else { $f = "$su$giu scegli   Invio apri/esegui   ESC su di un livello   0 o Home menu principale   Q esci" }
+    if ($macro) { $f = "$su$giu scegli$lr   Invio esegue   numero: voce diretta   ? aiuto   ESC o 0 torna al menu principale   Q esci" }
+    elseif ($liv -eq 0) { $f = "$su$giu scegli$lr   Invio apre il menu o esegue   lettera: azione o menu diretti   ? aiuto   ESC o Q esce" }
+    else { $f = "$su$giu scegli   Invio apri/esegui   ? aiuto   ESC su di un livello   0 o Home menu principale   Q esci" }
     Write-Host $f -ForegroundColor Green
 }
 function Prossimo([object[]]$voci, [int]$da, [int]$verso) {
@@ -723,6 +1088,43 @@ if (Test-Path -LiteralPath $LuogoLog) {
     }
     $NavLog = & $LuogoLog -Radice $Radice
 } else { Write-Host 'Manca BAT\LUOGO_LOG.ps1: il log prende il nome del PC.' -ForegroundColor Yellow }
+
+# ---------------------------------------------------------------- aggiornamento da GitHub all'avvio (decisione dell'utente 2026-12-17)
+# CASA e' l'origine di tutto: a casa non si scarica niente (si perderebbe il lavoro non ancora inviato).
+# Fuori casa (UFFICIO, SANGIORNO, altro) su una copia git: git pull --ff-only della sola radice, dove sta BAT. Se ci sono modifiche
+# locali o la storia e' divergente git rifiuta da solo e non tocca nulla. I macro si aggiornano con la voce Z o con il pull del menu H.
+# Una cartella senza git (PC nuovo) la aggiorna NAVIGATORE_RUST.bat prima di avviare il navigatore.
+function Aggiorna-DaGitHub {
+    if ($Simula -or -not $Luogo -or $Luogo -eq 'CASA') { return }
+    if (-not (Test-Path -LiteralPath (Join-Path $Radice '.git'))) { return }
+    $env:GIT_TERMINAL_PROMPT = '0'   # nessuna richiesta di password: senza rete o senza accesso si ferma e lo dice
+    Write-Host "Luogo ${Luogo}: aggiorno la radice da GitHub (git pull --ff-only)..." -ForegroundColor Cyan
+    $prima = ((& git -C $Radice rev-parse HEAD 2>$null) | Select-Object -First 1)
+    $out = (& git -C $Radice pull --ff-only 2>&1) -join ' '
+    $rc = $LASTEXITCODE
+    $dopo = ((& git -C $Radice rev-parse HEAD 2>$null) | Select-Object -First 1)
+    $quando = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+    if ($rc -ne 0) {
+        Write-Host "AGGIORNAMENTO NON RIUSCITO (nessun file toccato): $out" -ForegroundColor Yellow
+        Write-Host 'Cause tipiche: niente rete, modifiche locali (in ufficio non si modifica: regola 8), storia diversa da GitHub.' -ForegroundColor Yellow
+        Add-Content -Path $NavLog -Value "$quando AGGIORNA_AVVIO luogo=$Luogo esito=2 $out" -Encoding UTF8
+        Pausa; return
+    }
+    if ($prima -eq $dopo) {
+        # gia' allineata: nessuna pausa, si va dritti al menu
+        Add-Content -Path $NavLog -Value "$quando AGGIORNA_AVVIO luogo=$Luogo esito=0 gia' aggiornata ($($dopo.Substring(0, 7)))" -Encoding UTF8
+        return
+    }
+    $cambiati = @(& git -C $Radice diff --name-only $prima $dopo)
+    Write-Host ("AGGIORNATA da GitHub: {0} -> {1}, {2} file cambiati" -f $prima.Substring(0, 7), $dopo.Substring(0, 7), $cambiati.Count) -ForegroundColor Green
+    if (@($cambiati | Where-Object { $_ -match '^BAT/(NAVIGATORE|LUOGO_LOG)\.ps1$' }).Count -gt 0) {
+        # lo script in esecuzione e' quello vecchio: la versione nuova parte solo al prossimo avvio
+        Write-Host '>>> IL NAVIGATORE E'' STATO AGGIORNATO: chiudilo (Q) e riaprilo per usare la versione nuova' -ForegroundColor Yellow
+    }
+    Add-Content -Path $NavLog -Value "$quando AGGIORNA_AVVIO luogo=$Luogo esito=0 $($prima.Substring(0, 7))->$($dopo.Substring(0, 7)) file=$($cambiati.Count)" -Encoding UTF8
+    Pausa
+}
+Aggiorna-DaGitHub
 
 # ---------------------------------------------------------------- ciclo principale
 $pila = New-Object System.Collections.Generic.List[string]
@@ -763,6 +1165,7 @@ while (-not $chiudi) {
         if ($voce.Tipo -eq 'macro') { $macro = $voce.Chiave; $cambia = $true }
         elseif ($voce.Tipo -eq 'torna') { $macro = ''; $cambia = $true }
         elseif ($voce.Tipo -eq 'esci') { $chiudi = $true }
+        elseif ($voce.Tipo -eq 'aiuto') { $l = Menu-Aiuto $voci; if ($l -ge 0) { $sel = $l } }
         elseif ($voce.Tipo -eq 'livelli') { $pila.Add($Radice); $cambia = $true }
         elseif ($voce.Tipo -eq 'cartella') { $pila.Add($voce.Path); $cambia = $true }
         elseif ($voce.Tipo -eq 'azione') {

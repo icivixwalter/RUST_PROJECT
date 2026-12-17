@@ -1061,6 +1061,14 @@ name = "casa_tari"
 version = "0.1.0"
 dependencies = [
  "base_err",
+ "base_log",
+ "chrono",
+ "eframe",
+ "egui_custom",
+ "pure-rust-locales",
+ "sea-orm",
+ "strum",
+ "tokio",
 ]
 
 [[package]]
@@ -1765,6 +1773,7 @@ dependencies = [
  "pure-rust-locales",
  "regex",
  "rfd",
+ "sea-orm",
  "serde",
  "serde_json",
  "strum",

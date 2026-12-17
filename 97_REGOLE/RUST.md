@@ -54,7 +54,7 @@ Nel collaudo si lancia con `cargo clippy --workspace -- -D warnings` (navigatore
 - Dati di test in `tests\` del crate, mai dati reali.
 
 ## Dati Access
-- Lettura/scrittura dei dati normali: `base_db` dietro un `trait` (decisione D2 del piano: motore SQLite o Access/ODBC, i micro non lo sanno).
+- Lettura/scrittura dei dati normali: SQLite, un file per micro; i micro con interfaccia usano SeaORM di `egui_custom` (`97_REGOLE\SQLITE.md`, sezione Accesso dai micro).
 - Lettura dell'inventario degli oggetti (`MSysObjects`): solo via **DAO**, non via ODBC (permesso negato). Vedi `97_REGOLE\ACCESS.md`.
 
 ## Database SQLite

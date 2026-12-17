@@ -81,7 +81,7 @@ try {
     if (-not (Test-Path -LiteralPath $Mdb)) { Log "ERRORE: database non trovato: $Mdb"; Chiudi 2 'ERRORE' }
     $Mdb = (Resolve-Path -LiteralPath $Mdb).Path
     $nomeMdb = Split-Path $Mdb -Leaf
-    if ($Mdb -notmatch '\.mdb$') { Log 'ERRORE: serve un file .mdb'; Chiudi 2 'ERRORE' }
+    if ($Mdb -notmatch '\.(mdb|accdb)$') { Log 'ERRORE: serve un file .mdb o .accdb'; Chiudi 2 'ERRORE' }
     if (-not $Csv) { $Csv = Join-Path $Radice ('03_CODICI\OGGETTI\OGGETTI_' + [IO.Path]::GetFileNameWithoutExtension($nomeMdb) + '.csv') }
     Log "Database: $Mdb"
     Log "Csv     : $Csv"
@@ -91,11 +91,11 @@ try {
     $fileCat = Join-Path $Radice '03_CODICI\CODICI.csv'
     foreach ($r in (Import-Csv -Path $fileCat -Delimiter ';' -Encoding UTF8)) { $catalogo[('{0}/{1}' -f $r.Livello, $r.Codice)] = $r }
     Log "codici nel catalogo: $($catalogo.Count)"
-    if ($nomeMdb -cnotmatch '^\d\d_[A-Z0-9]{3,4}_[A-Z0-9_]+\.mdb$' -and $nomeMdb -ne '03_CODICI.mdb') { Avviso "nome del database '$nomeMdb' fuori schema <NN>_<MICR>_<NOME>.mdb" }
+    if ($nomeMdb -cnotmatch '^\d\d_[A-Z0-9]{3,4}_[A-Z0-9_]+\.(mdb|accdb)$' -and $nomeMdb -ne '03_CODICI.mdb') { Avviso "nome del database '$nomeMdb' fuori schema <NN>_<MICR>_<NOME>.mdb (o .accdb)" }
     elseif (-not ($catalogo.Values | Where-Object { $_.DatabaseAccess -eq $nomeMdb }) -and $nomeMdb -ne '03_CODICI.mdb') { Avviso "il database '$nomeMdb' non e' indicato in nessuna riga del catalogo (colonna DatabaseAccess)" }
 
     Log 'passo 2: copia del database in %TEMP% (l''originale non si apre)'
-    $copia = Join-Path ([IO.Path]::GetTempPath()) ('scanner_{0}_{1}.mdb' -f $Stamp, [IO.Path]::GetFileNameWithoutExtension($nomeMdb))
+    $copia = Join-Path ([IO.Path]::GetTempPath()) ('scanner_{0}_{1}{2}' -f $Stamp, [IO.Path]::GetFileNameWithoutExtension($nomeMdb), [IO.Path]::GetExtension($nomeMdb))
     Copy-Item -LiteralPath $Mdb -Destination $copia
     $dbe = New-Object -ComObject DAO.DBEngine.120
     $db  = $dbe.OpenDatabase($copia, $false, $true)    # esclusivo = no, sola lettura = si

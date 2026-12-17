@@ -293,7 +293,7 @@ Non si passa alla fase successiva senza l'uscita verificabile della precedente. 
 3. ~~D3 repository~~ **decisa il 2026-12-12, rivista il 2026-12-16**: una repository per ogni macro con dentro i suoi micro, piu' `RUST_PROJECT` per la radice e i servizi (sez. 8).
 4. **D4** `BAT`: archiviare i bat Access e ripartire con un `BAT` Rust, oppure adattarli uno a uno?
 5. **D5** ai clienti si consegna l'eseguibile, il sorgente, o dipende dal cliente?
-6. **D6** interfaccia utente: console, finestra desktop (`egui`/`slint`) o web locale? Incide su `base_ui` e sul pilota.
+6. **D6** interfaccia utente: console, finestra desktop (`egui`/`slint`) o web locale? Incide su `base_ui` e sul pilota. **Decisa il 2026-12-17:** finestra desktop con `egui_custom` (dipendenza diretta), usata dal pilota `04_TARI` (`96_LIB\EGUI_CUSTOM.md`).
 7. **D7** prefisso `P` sugli oggetti Access (consigliato, 4.1) o solo cifre con `P` solo su moduli e classi?
 8. **D8** pagine HTML del master plan: generate e non versionate (consigliato) o versionate?
 

@@ -1,11 +1,12 @@
-# ATTIVITA_CLAUDE.ps1 - finestra a destra che mostra cosa sta facendo Claude, aggiornata ogni secondo.
+# ATTIVITA_CLAUDE.ps1 - finestra a parte che mostra cosa sta facendo Claude, aggiornata ogni secondo.
 #   ATTIVITA_CLAUDE.ps1            mostra le attivita' (resta aperta; Ctrl+C per chiudere)
-#   ATTIVITA_CLAUDE.ps1 -Apri      apre la finestra come pannello a destra nella finestra corrente di Windows Terminal
+#   ATTIVITA_CLAUDE.ps1 -Apri      apre la finestra in una finestra di Windows Terminal tutta sua (ATTIVITA), ridimensionabile
 #                                   (se e' gia' aperta non ne apre una seconda)
 # Le righe le scrive BAT\attivita_claude.py, chiamato dagli hook di Claude (.claude\settings.local.json),
 # nel log del giorno LOG\CLAUDE_ATTIVITA\CLAUDE_ATTIVITA_<AAAA_MM_GG>.log.
 # Stato in alto: LAVORO (un comando e' in corso), RAGIONO (tra un comando e l'altro: Claude pensa o scrive),
 # ATTESA (Claude aspetta un tuo permesso o una risposta), FERMO (ha finito). L'orologio dice da quanto dura lo stato.
+# Sotto lo stato le attivita', dalla piu' recente (in alto) alla precedente; senza log di oggi un avviso dice che mancano gli hook.
 param([switch]$Apri)
 
 $Radice = Split-Path $PSScriptRoot -Parent
@@ -23,7 +24,8 @@ function Finestra-Aperta {
 if ($Apri) {
     if (Finestra-Aperta) { Write-Output 'Finestra delle attivita di Claude gia aperta.'; exit 0 }
     $script = Join-Path $PSScriptRoot 'ATTIVITA_CLAUDE.ps1'
-    & wt.exe -w 0 split-pane -V -s 0.33 --title 'ATTIVITA CLAUDE' powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script
+    # finestra propria (non un pannello diviso accanto a Claude): si ingrandisce e si sposta da sola (richiesta dell'utente, 2026-12-17)
+    & wt.exe -w ATTIVITA new-tab --title 'ATTIVITA CLAUDE' powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script
     exit 0
 }
 
@@ -95,7 +97,17 @@ while ($true) {
     Scrivi $sotto $col $l
     Scrivi ('-' * $l) 'DarkGray' $l
     $spazio = $h - 4
+    if ($Righe.Count -eq 0) {
+        # nessuna riga oggi: quasi sempre mancano gli hook (.claude\settings.local.json, fuori da git): lo si dice invece di restare vuoti
+        Scrivi ' NESSUNA ATTIVITA REGISTRATA OGGI' 'Yellow' $l
+        Scrivi (' log atteso: ' + $FileLetto) 'Yellow' $l
+        Scrivi ' se Claude lavora e qui non compare nulla, mancano gli hook:' 'Yellow' $l
+        Scrivi ' .claude\settings.local.json (97_REGOLE\PROCESSO.md, Schede)' 'Yellow' $l
+        $spazio = $spazio - 4
+    }
+    # dalla piu' recente (in alto) alla precedente (richiesta dell'utente, 2026-12-17)
     $ultime = @($Righe | Select-Object -Last $spazio)
+    [array]::Reverse($ultime)
     foreach ($r in $ultime) {
         $c = $Colori[$r.Stato]; if (-not $c) { $c = 'White' }
         Scrivi ('{0} {1,-9} {2}' -f $r.Ora, $r.Stato, $r.Testo) $c $l
