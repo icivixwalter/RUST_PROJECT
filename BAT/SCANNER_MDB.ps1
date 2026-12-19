@@ -5,10 +5,10 @@
    -Csv     dove scrivere l'inventario; predefinito 03_CODICI\OGGETTI\OGGETTI_<nome del mdb>.csv (un file per database, in git).
    -Riempi  dopo la scansione sostituisce in 03_CODICI\03_CODICI.mdb, tabella OGGETTI, le righe di questo database.
    -FileCatalogo  altro file .mdb al posto di 03_CODICI.mdb per -Riempi (per le prove).
- Si legge con DAO (DAO.DBEngine.120, ACE 64 bit): MSysObjects non e' leggibile via ODBC (97_REGOLE\ACCESS.md).
+ Si legge con DAO (DAO.DBEngine.120, ACE 64 bit): MSysObjects non e' leggibile via ODBC (97_REGOLE\REGOLE.md, capitolo 5 ACCESS).
  Oggetti letti: tabelle (Tbl), tabelle collegate (Lnk), query (QrySlc QryUpd QryIns QryDlt), form (Frm), report (Rpt),
    macro (Mcr), moduli (Mdl, Cls se il nome ha _Cls_). Ignorati: ~sq_*, ~TMP*, tabelle di sistema (MSys + lettera, senza underscore).
- Controllo dei nomi (97_REGOLE\NOMI.md e ACCESS.md): schema P<NN>_<MICR>_TB<NN>_..., massimo 64 caratteri, caratteri vietati
+ Controllo dei nomi (97_REGOLE\REGOLE.md, capitolo 4 NOMI e 97_REGOLE\REGOLE.md, capitolo 5 ACCESS): schema P<NN>_<MICR>_TB<NN>_..., massimo 64 caratteri, caratteri vietati
    (spazi, accenti, - . ! [ ], separatori decorativi), date e _OLD, "Copia di", prefisso ZZ_, codice (livello, micro) in catalogo,
    tipo nel nome uguale al tipo reale, Description presente, collegamento non rotto, nome collegato uguale all'origine.
    Gli oggetti fuori regola finiscono nell'elenco e nella colonna Motivo: NON si correggono da soli.

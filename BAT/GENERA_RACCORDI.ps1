@@ -107,8 +107,8 @@ foreach ($r in $righe) {
     $t.Add("| Stato | $($r.Stato) |")
     $t.Add("| Prefisso oggetti Access | P$($r.Livello)_$($r.Codice)_ |")
     $su = '..\' * (($r.Cartella -split '\\').Count)
-    $mp = $su + '01_MASTER_PLAN\MASTER_PLAN.html#' + ($r.Cartella -replace '\\', '/')
-    $t.Add('| Master plan | [' + $mp + '](' + $mp + ') |')
+    $mp = $su + '01_MAPPE\MAPPA_GENERALE.html#' + ($r.Cartella -replace '\\', '/')
+    $t.Add('| Mappa | [' + $mp + '](' + $mp + ') |')
     $t.Add('')
     if ($figli.Count -gt 0) {
         $t.Add('## Micro contenuti')

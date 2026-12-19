@@ -39,9 +39,9 @@ C:\CASA\RUST_PROJECT\04_CASA\04_AUTO\
 
 Questi file servono per gestire le particolarità di ogni microprogetto e per migliorare il crate generale.
 
-### Consegna al cliente: il MASTER
+### Consegna al cliente: il PROGRAMMA DI CONSEGNA
 
-Il master finale sta a livello **99** (`99_MASTER`, ultimo risultato). Un solo crate `master` che attiva i progetti scelti:
+Il master finale sta a livello **99** (`99_PROG`, ultimo risultato). Un solo crate `programma_generale` che attiva i progetti scelti:
 
 - cliente che vuole tutto: compilo il master con tutti i crate (`04`, `05`, ...);
 - cliente che vuole solo i lavori pubblici e le presenze: compilo un master con solo i crate `06` e `07` (lavori pubblici e presenze) e le loro librerie di sviluppo (`02_BASE`).
@@ -50,42 +50,42 @@ Il master finale sta a livello **99** (`99_MASTER`, ultimo risultato). Un solo c
 
 | Cartella | Contenuto |
 |---|---|
-| `01_MASTER_PLAN` | master plan HTML navigabile (regole, TODO, DONE, menu, catalogo), generato dai `.md` e dal catalogo: la vista dall'alto |
+| `01_MAPPE` | mappa HTML navigabile (regole, TODO, DONE, menu, catalogo), generata dai `.md` e dal catalogo: la vista dall'alto |
 | `02_BASE` | librerie comuni e definizioni condivise tra più progetti |
 | `03_CODICI` | catalogo dei codici (progetti, micro, tabelle): `CODICI.csv` e schema |
 | `04_CASA` ... `09_ALTR` | i progetti, un crate madre ciascuno |
 | `10`-`95` | liberi per altri progetti |
-| `96_LIB` | librerie di servizio: wrapper di librerie esterne e DLL (a cosa serve e come si usa: `97_REGOLE\LIB.md`) |
+| `96_LIB` | librerie di servizio: wrapper di librerie esterne e DLL (a cosa serve e come si usa: `97_REGOLE\REGOLE.md`, capitolo 7 LIB) |
 | `97_REGOLE` | regole in dettaglio (nomi, dipendenze, Rust, Access, processo) |
 | `98_TARGET` | build di Cargo (non va su git); serve solo se utile |
-| `99_MASTER` | master finale di consegna |
+| `99_PROG` | PROGRAMMA GENERALE e consegna al cliente |
 
 Cartelle libere (senza numero: servizi del progetto principale, non livelli):
 
 | Cartella | Contenuto |
 |---|---|
 | `SALVATAGGI` | salvataggio delle cartelle (crate) con data progressiva, non su git |
-| `BAT` | bat e script di servizio al progetto principale (salvataggio locale, navigatore, profili, master plan) |
+| `BAT` | bat e script di servizio al progetto principale (salvataggio locale, navigatore, profili, mappa) |
 | `LOG` | log dei bat del progetto principale (non vanno su git) |
 | `ACCESS` | superata: il database Access di ogni micro sta nella sua cartella `MDB` (non su git, salvataggi separati) |
 
-Salvataggi per crate: `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` (senza parametri mostra un menu; anche dal navigatore) salva un crate o un micro alla volta in `SALVATAGGI\<crate>_Backup\<crate>_Backup_<AAAA_MM_GG>\` (esempio `SALVATAGGI\02_BASE_Backup\02_BASE_Backup_2026_12_12\`). Scelte speciali: `RADICE` (file liberi della cartella madre, `.git`, `.cargo`, `BAT`), `TUTTO` (un solo archivio), `A` (tutti i crate uno per uno più la radice). `98_TARGET`, `SALVATAGGI` e `LOG` non si salvano. Dove vanno i file liberi (salvataggio e GitHub): `97_REGOLE\PROCESSO.md`, sezione Salvataggi locali.
+Salvataggi per crate: `BAT\SALVATAGGIO_LOCALE_7ZIP.BAT` (senza parametri mostra un menu; anche dal navigatore) salva un crate o un micro alla volta in `SALVATAGGI\<crate>_Backup\<crate>_Backup_<AAAA_MM_GG>\` (esempio `SALVATAGGI\02_BASE_Backup\02_BASE_Backup_2026_12_12\`). Scelte speciali: `RADICE` (file liberi della cartella madre, `.git`, `.cargo`, `BAT`), `TUTTO` (un solo archivio), `A` (tutti i crate uno per uno più la radice). `98_TARGET`, `SALVATAGGI` e `LOG` non si salvano. Dove vanno i file liberi (salvataggio e GitHub): `97_REGOLE\REGOLE.md`, regola 2.3 Salvataggi locali.
 
-Flusso: dai livelli 01-03 (master plan, base, codici: documentazione e fondamenta) ai progetti 04-09, fino al 99 (consegna). Le dipendenze vanno sempre **dall'alto verso il basso**: un progetto usa `02_BASE`, mai un altro progetto. Se qualcosa serve a due progetti, sale in `02_BASE`.
+Flusso: dai livelli 01-03 (mappa, base, codici: documentazione e fondamenta) ai progetti 04-09, fino al 99 (consegna). Le dipendenze vanno sempre **dall'alto verso il basso**: un progetto usa `02_BASE`, mai un altro progetto. Se qualcosa serve a due progetti, sale in `02_BASE`.
 
-## MASTER PLAN (`01_MASTER_PLAN`)
+## MAPPA (`01_MAPPE`)
 
-Il master plan è la vista dall'alto di tutto il progetto. Si genera con `python 01_MASTER_PLAN\genera_master_plan.py` (o voce `T` del navigatore), **non si scrive a mano e non va su git**.
+La mappa è la vista dall'alto di tutto il progetto. Si genera con `python 01_MAPPE\genera_mappe.py` (o voce `T` del navigatore), **non si scrive a mano e non va su git**.
 
-- **Master plan generale:** `01_MASTER_PLAN\MASTER_PLAN.html`, **un solo file HTML** autonomo (senza server) che racchiude i master plan di tutti i progetti.
-- **Micro master plan:** uno per ogni progetto di primo livello, dentro la sua cartella: `04_CASA\MASTER_PLAN_04_CASA.html`, `06_LLPP\MASTER_PLAN_06_LLPP.html`, ... Contiene solo i menu di quel progetto e dei suoi micro.
-- **Menu a sinistra (albero collassabile):** `01_MASTER_PLAN`, `02_BASE`, `03_CODICI`, `04_CASA` ... `09_ALTR`, `96_LIB`, `97_REGOLE`, `99_MASTER` e, **come ultima voce, SERVIZI**. Non sono navigabili e non compaiono: `BAT`, `LOG`, `SALVATAGGI`, `AA_ARCHIVIO_ACCESS`, `98_TARGET`.
-- **SERVIZI:** `TODO` (attività e idee da finire), `DONE`, `CLAUDE` (regole di programmazione + **tabella dei menu** navigabile), `README_RUST_PROJECT` (il README generale), `PIANO`, `INDICE TODO`, `INDICE DONE`, `CATALOGO CODICI`, `RIFERIMENTI`. Il **README personale non entra mai** nel master plan.
+- **Mappa generale:** `01_MAPPE\MAPPA_GENERALE.html`, **un solo file HTML** autonomo (senza server) che racchiude le mappe di tutti i progetti.
+- **Mappa di livello:** una per ogni progetto di primo livello, dentro la sua cartella: `04_CASA\MAPPA_04_CASA.html`, `06_LLPP\MAPPA_06_LLPP.html`, ... Contiene solo i menu di quel progetto e dei suoi micro.
+- **Menu a sinistra (albero collassabile):** `01_MAPPE`, `02_BASE`, `03_CODICI`, `04_CASA` ... `09_ALTR`, `96_LIB`, `97_REGOLE`, `99_PROG` e, **come ultima voce, SERVIZI**. Non sono navigabili e non compaiono: `BAT`, `LOG`, `SALVATAGGI`, `AA_ARCHIVIO_ACCESS`, `98_TARGET`.
+- **SERVIZI:** `TODO` (attività e idee da finire), `DONE`, `CLAUDE` (regole di programmazione + **tabella dei menu** navigabile), `README_RUST_PROJECT` (il README generale), `PIANO`, `INDICE TODO`, `INDICE DONE`, `CATALOGO CODICI`, `RIFERIMENTI`. Il **README personale non entra mai** nella mappa.
 - **Casella combinata in alto a sinistra:** si scrive una parte di parola (`01`, `regole`, `assic`, `auto assic`) e si sceglie dall'elenco (frecce e Invio, oppure clic; il pulsante ▾ mostra i menu generali). L'albero si apre sul menu scelto e lo lascia selezionato e visibile.
-- **Tabella di riferimento (`SERVIZI > RIFERIMENTI`):** ogni menu, sottomenu e scheda con le sue parole chiave, ricavate dal disco; le parole scelte a mano (sinonimi: `regole`, `salvataggio`, `navigatore`...) sono in `01_MASTER_PLAN\parole_chiave.csv`. La parola `claude` porta per prima a `SERVIZI > CLAUDE`, poi alle schede `CLAUDE` dei singoli progetti.
-- **Ogni crate ha la sua pagina:** link diretto `MASTER_PLAN.html#04_CASA/04_AUTO` (scheda), `...@TODO`, `...@DONE`, `...@CODICI`. Il link sta nel raccordo `CODICI_<COD>.MD` di ogni micro; nel navigatore la voce `M` apre la pagina della cartella in cui ci si trova.
+- **Tabella di riferimento (`SERVIZI > RIFERIMENTI`):** ogni menu, sottomenu e scheda con le sue parole chiave, ricavate dal disco; le parole scelte a mano (sinonimi: `regole`, `salvataggio`, `navigatore`...) sono in `01_MAPPE\parole_chiave.csv`. La parola `claude` porta per prima a `SERVIZI > CLAUDE`, poi alle schede `CLAUDE` dei singoli progetti.
+- **Ogni crate ha la sua pagina:** link diretto `MAPPA_GENERALE.html#04_CASA/04_AUTO` (scheda), `...@TODO`, `...@DONE`, `...@CODICI`. Il link sta nel raccordo `CODICI_<COD>.MD` di ogni micro; nel navigatore la voce `M` apre la pagina della cartella in cui ci si trova.
 - **Pagine di ogni livello e micro (schede):** catalogo, `CLAUDE`, `TODO`, `DONE`, `README` (se c'è), `CODICI`; `97_REGOLE`: una scheda per regola. Pulsante Stampa; stessi colori delle schede di Windows Terminal.
-- Il modello della pagina è `01_MASTER_PLAN\master_plan_modello.html` (in git); i file generati no.
+- Il modello della pagina è `01_MAPPE\modello_mappa.html` (in git); i file generati no.
 
 ## ALBERO DELLE CARTELLE
 
@@ -93,10 +93,10 @@ Il master plan è la vista dall'alto di tutto il progetto. Si genera con `python
 
 ```
 RUST_PROJECT\
-├─ 01_MASTER_PLAN\                            master plan HTML generato
-│  ├─ genera_master_plan.py                   generatore del master plan (Python)
-│  ├─ MASTER_PLAN.html                        master plan generato (fuori da git)
-│  ├─ master_plan_modello.html                modello della pagina (in git)
+├─ 01_MAPPE\                            mappa HTML generata
+│  ├─ genera_mappe.py                   generatore della mappa (Python)
+│  ├─ MAPPA_GENERALE.html                        mappa generata (fuori da git)
+│  ├─ modello_mappa.html                modello della pagina (in git)
 │  └─ parole_chiave.csv                       parole chiave scelte a mano per la ricerca
 ├─ 02_BASE\                                   librerie comuni
 │  ├─ base_err\                               errore comune (fatto)
@@ -130,13 +130,13 @@ RUST_PROJECT\
 │  ├─ DONE_96_LIB.md                          cosa è fatto
 │  └─ TODO_96_LIB.md                          da dove ripartire
 ├─ 97_REGOLE\                                 regole in dettaglio
-│  ├─ ACCESS.md                               oggetti Access
-│  ├─ DIPENDENZE.md                           dipendenze (R1-R9)
-│  ├─ NOMI.md                                 nomi e codici
-│  ├─ PROCESSO.md                             git, salvataggi, log, navigatore, consegna
-│  └─ RUST.md                                 codice Rust
+│  ├─ 97_REGOLE\REGOLE.md, capitolo 5 ACCESS                               oggetti Access
+│  ├─ DIPENDENZE.md                           rimando: R1-R9 ora in CLAUDE.md
+│  ├─ 97_REGOLE\REGOLE.md, capitolo 4 NOMI                                 nomi e codici
+│  ├─ 97_REGOLE\REGOLE.md, capitolo 2 PROCESSO                             git, salvataggi, log, navigatore, consegna
+│  └─ 97_REGOLE\REGOLE.md, capitolo 3 RUST                                 codice Rust
 ├─ 98_TARGET\                                 build di Cargo (fuori da git)
-├─ 99_MASTER\                                 master finale di consegna
+├─ 99_PROG\                                 PROGRAMMA GENERALE e consegna al cliente
 ├─ AA_ARCHIVIO_ACCESS\
 │  ├─ 08_BAT_ACCESS\
 │  └─ MSYS_ACCESS_2026-12-12\
@@ -179,11 +179,16 @@ Nella radice ci sono anche i file del vecchio progetto Access (`MSYS_COMANDI.txt
 ├─ 04_SPES       spese generali: enel, gas, acqua, condominio   (codice da confermare)
 └─ 04_TARI       gestione spese TARI
 
-05_COND        CONDOMINIO MULTIGESTIONE                   (era CDM, da confermare)
+05_COND        CONDOMINIO MULTIGESTIONE                   (era CDM, confermato il 2026-12-17)
 ├─ 05_ANAG       anagrafica
 ├─ 05_BILA       bilancio                                 (codice da confermare)
 ├─ 05_MILL       millesimi
-└─ 05_DF01       definizione: codici dei condomini gestiti
+├─ 05_GIUR       gestione: esercizi, delibere, regole di imputazione
+├─ 05_PREV       piano dei conti, preventivo, riparto, rate
+├─ 05_CONS       contabilità, consuntivo, chiusura
+├─ 05_FORN       fornitori, contratti, ritenute d'acconto
+├─ 05_DEF        definizioni di servizio di tutte le aree (assorbe 05_DF01)
+└─ 05_REGI       REGIA: interfaccia, usa tutti gli altri   (guida: 05_COND\PROGETTO_COND.md)
 
 06_LLPP        LAVORI PUBBLICI, GESTIONE INTEGRATA (oggi solo il servizio LLPP)
 ├─ 06_MANU       servizio manutenzione (da costruire)

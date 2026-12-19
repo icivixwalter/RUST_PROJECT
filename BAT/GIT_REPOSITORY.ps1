@@ -2,7 +2,7 @@
  GIT_REPOSITORY.ps1 - git per le repository separate (una per macro, con dentro i suoi micro, piu' RUST_PROJECT per la radice e i servizi):
  stato, init, remote, commit, push, pull. I micro NON hanno una repository propria (decisione dell'utente, 2026-12-16): stanno nella
  repository del loro macro (RUST_04_CASA contiene 04_AUTO, 04_TARI, ...).
- Regole (97_REGOLE\PROCESSO.md, sezione Git): commit solo su richiesta (chi lancia lo script la fa), PUSH SEMPRE CON "SI" (anche se il navigatore ha
+ Regole (97_REGOLE\REGOLE.md, regola 2.1 Git): commit solo su richiesta (chi lancia lo script la fa), PUSH SEMPRE CON "SI" (anche se il navigatore ha
  la conferma spenta), MAI --force, pull solo --ff-only e solo se non c'e' niente da inviare ("prima del pull il push").
  Uso:  powershell -NoProfile -ExecutionPolicy Bypass -File BAT\GIT_REPOSITORY.ps1 -Azione <Stato|Inizializza|Remote|Crea|GitHub|Salva|Commit|Push|Pull|ReportCommit|ReportPush> (-Tutte | -Cartella <cartella>) [opzioni]
    -Tutte        tutte le repository: i macro, i servizi e per ultima RUST_PROJECT (la radice).
@@ -72,7 +72,7 @@ function Scrivi-RiepilogoGit($e) {
     $msg = if ($Messaggio.Trim()) { $Messaggio } else { '(nessuno: niente commit, solo push)' }
     $sel = if ($Tutte) { 'T (tutte le repository)' } else { $Cartella }
     $t = @("# GIT - ultimo SALVA SU GIT ($luogo)", '',
-        "Riscritto da zero a ogni SALVA SU GIT. Lo storico resta nei log LOG\GIT\GIT_Salva_*_LOG.txt e in LOG\NAVIGATORE_${luogo}_LOG.MD (97_REGOLE\PROCESSO.md, sezione Git).", '',
+        "Riscritto da zero a ogni SALVA SU GIT. Lo storico resta nei log LOG\GIT\GIT_Salva_*_LOG.txt e in LOG\NAVIGATORE_${luogo}_LOG.MD (97_REGOLE\REGOLE.md, regola 2.1 Git).", '',
         '```text', $sep,
         ('{0}  SALVA SU GIT  PC {1}  selezione: {2}' -f $Inizio.ToString('yyyy MM dd  HH:mm:ss'), $env:COMPUTERNAME, $sel),
         "messaggio: $msg", $sep, '',
@@ -122,9 +122,9 @@ foreach ($r in ($righe | Where-Object { [string]::IsNullOrEmpty($_.IdPadre) } | 
     $elenco.Add([pscustomobject]@{ Nome = ('RUST_{0}_{1}' -f $r.Livello, $r.Codice); Rel = $r.Cartella; Dir = (Join-Path $Radice $r.Cartella); Figli = @(); Radice = $false; Percorso = '' })
 }
 $cima = @($righe | Where-Object { [string]::IsNullOrEmpty($_.IdPadre) } | ForEach-Object { Split-Path $_.Cartella -Leaf })
-# repository di servizio fuori dal catalogo (decisione dell'utente): 01_MASTER_PLAN, 03_CODICI, 99_MASTER (master di consegna) e 95_HASH (impronta del progetto).
+# repository di servizio fuori dal catalogo (decisione dell'utente): 01_MAPPE, 03_CODICI, 99_PROG (master di consegna) e 95_HASH (impronta del progetto).
 # Nome = RUST_<cartella>. 95_HASH va per ultima: il suo commit contiene il file hash, che registra i commit delle altre.
-$servizio = @('01_MASTER_PLAN', '03_CODICI', '99_MASTER', '95_HASH') | Where-Object { Test-Path -LiteralPath (Join-Path $Radice $_) -PathType Container }
+$servizio = @('01_MAPPE', '03_CODICI', '99_PROG', '95_HASH') | Where-Object { Test-Path -LiteralPath (Join-Path $Radice $_) -PathType Container }
 $cima = @($cima) + @($servizio)
 $elenco.Add([pscustomobject]@{ Nome = 'RUST_PROJECT'; Rel = ''; Dir = $Radice; Figli = $cima; Radice = $true; Percorso = '' })
 foreach ($sv in $servizio) { $elenco.Add([pscustomobject]@{ Nome = ('RUST_' + $sv); Rel = $sv; Dir = (Join-Path $Radice $sv); Figli = @(); Radice = $false; Percorso = '' }) }
@@ -159,7 +159,7 @@ function Blocco-Ignore($rep) {
     $r = New-Object System.Collections.Generic.List[string]
     $r.Add($INI)
     foreach ($f in $rep.Figli) { $r.Add('/' + $f + '/') }
-    if (-not $rep.Radice) { foreach ($x in 'MDB/', '*.mdb', '*.accdb', '*.ldb', '*.laccdb', '**/MASTER_PLAN*.html', '*.sublime-workspace', 'target/', 'LOG/') { $r.Add($x) } }
+    if (-not $rep.Radice) { foreach ($x in 'MDB/', '*.mdb', '*.accdb', '*.ldb', '*.laccdb', '**/MAPPA_*.html', '*.sublime-workspace', 'target/', 'LOG/') { $r.Add($x) } }
     $r.Add($FIN)
     return $r
 }

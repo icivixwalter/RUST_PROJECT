@@ -7,7 +7,7 @@
    -TogliRotti  toglie i collegamenti la cui tabella d'origine non esiste in nessun database del macro (senza: restano e si segnalano).
    -Alias       tabella d'origine rinominata: il collegamento VECCHIO punta alla tabella NUOVO (il nome locale non cambia).
    -Indizi      se la stessa tabella sta in piu' database: la PAROLA nel percorso vecchio indica il micro da preferire.
- Regola (97_REGOLE\ACCESS.md): ogni collegamento punta al proprietario della tabella, dentro il macro. Proprietario = il
+ Regola (97_REGOLE\REGOLE.md, capitolo 5 ACCESS): ogni collegamento punta al proprietario della tabella, dentro il macro. Proprietario = il
    database del macro in cui la tabella e' locale. Se ce n'e' piu' d'uno vince l'indizio, poi il nome del file piu' simile.
  Log: LOG\RICOLLEGA_MDB\RIC_<data_ora>_LOG.txt e una riga in LOG\NAVIGATORE_<LUOGO>_LOG.MD. Uscita: 0 tutto collegato, 1 restano rotti, 2 errore.
 #>

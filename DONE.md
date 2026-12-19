@@ -5,6 +5,9 @@ Cronistoria **per argomento**: gli argomenti e il loro indice (regola, codice pr
 
 ## NAVIGATORE
 
+### voce K 7 AGGIORNA ACCESS ---> SQLITE (2026-12-18)
+- Decisione dell'utente: la funzione sta nel navigatore e nel master (SERVIZI). Menu `K` CATALOGO E MICRO, voce `7`, avvia `BAT\AGGIORNA_ACCESS_SQLITE.ps1` (oggi ricognizione); aiuto della voce e della lettera `K` aggiornati (regola d'oro 12). Prova: parser senza errori; voce trovata e scelta con i tasti simulati (`-Tasti 'K,7,ENTER,...'`, in simulazione le voci non si eseguono); lo script provato da solo.
+
 ### aiuti del navigatore più ampi: massimo 30 righe (2026-12-17)
 - Richiesta dell'utente dopo la prova a video: "le spiegazioni sono troppo brevi, es. la Z prima spiegava molto; 20/30 righe se necessario, soprattutto Z". Limite della regola 8 portato da 10 a **30 righe**, solo quando servono: `97_REGOLE\NAVIGATORE.md` (regola 8 e lista di chiusura), regola d'oro 12 di `CLAUDE.md`, `MAX_RIGHE_AIUTO = 30` nel generatore (avviso e testo di `NAVIGATORE_VOCI.md`). Gli aiuti restano tutti dentro `BAT\NAVIGATORE.ps1` (conferma all'utente: `NAVIGATORE_VOCI.md` è solo la copia generata).
 - Ampliati 22 aiuti: `Z` (27 righe: a cosa serve, ordine dello scarico, controlli, hash, log finale, passi a mano, cosa non torna da GitHub), `M`, le lettere `P R C K S G H T L`, `P 2`, `C 1`, `R 1`, `R 2`, `K 4`, `K 6`, `S 1`, `H 1`, `H 2`, `H 9`, `H A`, `G 5`; le voci semplici restano brevi. Testi con accenti e apostrofi giusti.
@@ -155,7 +158,16 @@ Cronistoria **per argomento**: gli argomenti e il loro indice (regola, codice pr
 - Errore trovato e corretto durante la prova: nei messaggi `->` era letto da cmd come reindirizzamento e aveva sovrascritto l'archivio di prova e creato due file sparsi (`.zip)`, `.GE614)`); rimossi (erano miei, contenevano solo righe di log). Il log del primo giro (12:07:00) resta in `24_LOG`.
 
 
-## GIT E GITHUB
+### master plan: tabella pubblico, privato, escluso (2026-12-18)
+- Richiesta dell'utente. SERVIZI > GIT E REPOSITORY ha la tabella **Pubblico, privato, escluso**: per radice, servizi, macro e micro (micro sotto il loro macro) la repository pubblica, la privata prevista (`RUST_50_SQLI_DATI`, non ancora creata) e gli esclusi letti da git (`git ls-files --ignored --directory`), senza ripetere le cartelle che hanno una repository propria né i file dentro una cartella già esclusa. Codice: `tabella_visibilita` e `ignorati_da_git` in `genera_master_plan.py`. Regola 2.8 aggiornata. Prove: master plan 0 avvisi, screenshot della tabella controllato (esempi: `05_COND/05_MAST` → `MDB/`, `SRC/DATI/`; `50_SQLI` → privata `RUST_50_SQLI_DATI`, escluso `DATI/`).
+
+### hash senza i file ignorati da git; voce Z riprovata (2026-12-18)
+- Voce `Z` riprovata da GitHub in una cartella di prova (`-Si`): 14 repository clonate, 0 errori, 23 membri, ESITO OK CON AVVISI. Hash DIVERSO per un solo file: `05_COND\05_MAST\SRC\DATI\LETORRI_ACQUA_2023.csv`, escluso apposta dal `.gitignore` di `05_COND` ma contato nell'impronta di casa.
+- Decisioni dell'utente: i `BAT` restano su GitHub; la `Z` ricostruisce tutto in `RUST_PROJECT_NUOVA` (com'è già); l'hash salta i file ignorati da git. `95_HASH\HASH_RUST.ps1`: funzione `Togli-Ignorati` (ogni file chiesto con `git check-ignore --stdin -z` alla repository più interna; `-z` perché PowerShell 5.1 aggiunge un CR a ogni riga verso git), riga di log per ogni file tolto. Regola: `PROCESSO.md`, sezione File hash.
+- Prova: verifica a casa (`PROVA_CASA`): tolto solo `LETORRI_ACQUA_2023.csv`, 450 file. L'impronta `HASH_RUST_CASA.txt` su GitHub è ancora quella vecchia: si rigenera al prossimo SALVA. Senza commit.
+
+### SALVATAGGI mai su GitHub, nemmeno vuota (2026-12-18)
+- Decisione dell'utente. `/SALVATAGGI/` nel `.gitignore` della radice; `SALVATAGGI\.gitignore` tolto dall'indice (`git rm --cached`: resta sul PC, con il commento aggiornato); la cartella la ricreano gli script quando manca (`SALVATAGGIO_LOCALE_7ZIP.BAT`, `MKDIR`). Regole: `97_REGOLE\PROCESSO.md` (Git), `CLAUDE.md` (Cartelle libere). Su GitHub sparisce al prossimo SALVA SU GIT. Senza commit.
 
 ### 98_TARGET tolta da GitHub, resta solo sul PC (2026-12-17)
 - Richiesta dell'utente: "elimina la 98 da github e lascia solo su c:". Su GitHub c'era solo `98_TARGET\.gitignore` (cartella vuota per la decisione del 2026-12-13; i file compilati erano già esclusi). Tolto dalla repository `RUST_PROJECT` con `git rm --cached` (il file resta sul disco), aggiunto `/98_TARGET/` al `.gitignore` della radice. Cargo ricrea la cartella da sola (`.cargo\config.toml`).
@@ -291,7 +303,18 @@ Cronistoria **per argomento**: gli argomenti e il loro indice (regola, codice pr
 - **Non fatto (su richiesta e con `SI`):** `git init` per cartella, blocco `.gitignore` generato dal catalogo, primo commit, creazione su GitHub, push. Oggi esiste solo la repository della radice, senza commit. Limite noto: il blocco di ignore andra' rigenerato a ogni nuovo micro (lo fara' la voce di creazione).
 
 
-## MASTER PLAN
+## MAPPA
+
+### elenco delle repository in `REPOSITORY_GITHUB.md` (2026-12-19)
+- Richiesta dell'utente: elenco in testo, in ordine alfabetico, `NOME = indirizzo` (14 repository; `RUST_50_SQLI` segnata privata). Lo scrive `01_MASTER_PLAN\genera_master_plan.py` (`scrivi_repository_md`) a ogni rigenerazione, leggendo `origin` dai `.git` locali: è un file generato nella radice, non si modifica a mano.
+
+### menu a sinistra a scomparsa in tutti i master plan; schede doppie corrette (2026-12-18)
+- Richiesta dell'utente: il treeview del master plan del condominio con la freccia di scomparsa e ricomparsa, **in tutti i master plan e anche in Rust**. `master_plan_modello.html`: freccia rossa `#chiudiLato` nella riga dello zoom, freccia gialla `#apriLato` fissa in alto a sinistra, scelta ricordata nel browser (`mp_lato_chiuso`). Il master Rust le aveva già (2026-12-13). Regola unica in `97_REGOLE\RUST.md`, sezione Interfaccia; rimando in `PROCESSO.md`.
+- Difetti trovati con la foto della pagina (Edge senza finestra) e corretti: a menu chiuso la pagina restava vuota (griglia a due colonne, la prima larga 0: ora una colonna); **schede doppie** README e GUIDA PROGETTO, perché su Windows `glob('*.md')` e `glob('*.MD')` trovano gli stessi file (nuova funzione `unici` nel generatore).
+- Prove: master plan rigenerato (0 avvisi), script della pagina con `node --check`, foto a menu aperto, a menu chiuso e sulla GUIDA PROGETTO di `05_COND`.
+
+### guida PROGETTO_<COD>.md nel master plan: prima scheda del livello (2026-12-18)
+- Richiesta dell'utente: `05_COND\PROGETTO_COND.md` nel master plan, per seguire la guida alla costruzione del condominio. Regola generale: ogni `PROGETTO_*.md` di un livello è la prima scheda, **GUIDA PROGETTO** (`genera_master_plan.py`, funzione `documenti`; stessa scheda nel master Rust, `albero.rs`, con un test). Regola: `PROCESSO.md`, sezione Master plan. Master plan rigenerato: 0 avvisi, scheda presente in `MASTER_PLAN.html` e `MASTER_PLAN_05_COND.html`. Collaudo verde.
 
 ### master plan: SERVIZI > DOCUMENTAZIONE CODICE RUST (2026-12-13)
 - Richiesta dell'utente: una voce di menu separata in SERVIZI con la spiegazione del codice (nome scelto dall'utente: **DOCUMENTAZIONE CODICE RUST**). Pagina generata da `genera_master_plan.py` leggendo i commenti `//!` e `///` di tutti i `.rs` dei crate (esclusi i test): indice dei file con la loro descrizione, poi per ogni file la spiegazione del modulo e la tabella elemento / tipo / spiegazione (contenitore indicato, per esempio `StatoAlbero › apri_tutto`; firme su piu' righe riunite). 29 file, 229 elementi; ogni file si trova anche dalla ricerca (con i nomi delle sue funzioni); parole chiave `codice`, `documentazione`, `libreria`, `help`, `funzioni`, `spiegazione`. ESITO OK, 0 avvisi.
@@ -343,7 +366,27 @@ Cronistoria **per argomento**: gli argomenti e il loro indice (regola, codice pr
 - Il link alla pagina del micro e' nei raccordi `CODICI_<COD>.MD` (GENERA_RACCORDI) e nel modello `CLAUDE.md`; `.gitignore` esclude `MASTER_PLAN.html`. Navigatore: `T` rigenera e apre, `M` apre la pagina della cartella.
 
 
-## CODICE RUST E MASTER
+## CODICE RUST E PROGRAMMI
+
+### rate TARI da SQLite nella griglia del master; funzione AGGIORNA ACCESS → SQLITE nei SERVIZI (2026-12-18)
+- Decisione dell'utente: **SeaORM** e le **rate TARI** nella griglia. `04_CASA\04_TARI\src\griglia.rs`: `GrigliaRate` implementa `DatiGriglia` (`lib_egui`) sulla tabella `04_TARI_TB01_RATE` con la connessione SeaORM di `database::apri` (il micro legge solo le sue tabelle); rate non eliminate in ordine di anno e rata; `+` aggiunge la rata successiva dell'anno corrente (scadenza oggi, importo 0), `-` la manda nel cestino (`deleted_at`, regola 7); ogni lavoro sul database gira su un filo a parte con un suo `tokio`. `casa_tari` dipende ora anche da `lib_egui` (feature `sea_orm`); il master da `casa_tari`.
+- Master: scheda **Rate TARI** (seconda), la griglia di prova con 8000 record diventa la terza.
+- Richiesta dell'utente: nei SERVIZI del menu del master la voce **AGGIORNA ACCESS → SQLITE** (nodo di tipo `Funzione`: pagina con il pulsante "▶ Avvia" e lo script mostrato sotto). Avvia `BAT\AGGIORNA_ACCESS_SQLITE.ps1` in una finestra a parte; lo script per ora fa la **ricognizione** (micro per micro: `.mdb` presenti, `.sqlite` presente, cosa si potrà aggiornare; log in `LOG\SQLITE`); **la copia dei dati è da costruire** (`TODO.md`, ACCESS E SQLITE). Prima prova: TARI solo SQLite; i 7 micro del condominio solo Access (`SQLITE DA CREARE`).
+- Collaudo: fmt, clippy, test verdi (2 test nuovi in `casa_tari`, uno su un file SQLite vero: `+`, `-`, cestino, numerazione; 1 nuovo nel master); master debug avviato senza errori, rate aperte. **Da provare a video.** Senza commit.
+
+### `lib_egui`: un solo codice per le egui; master con barra spostabile, 12 schede e griglia con navigatore (2026-12-18)
+- Richieste dell'utente (stessa sessione): barra dei menu e delle icone ridimensionabile e spostabile; corpo centrale a 12 schede, la prima visibile e da riempire con le funzioni; griglia con navigatore e contatore dei record `<< < 8000 > >>` e `+` `-`, valida per tutti i progetti; "un solo codice per gestire tutte le egui".
+- Nuovo micro **`96_LIB\96_EGUI`, crate `lib_egui`** (con `BAT\NUOVO_MICRO.ps1`, riga `EGUI` nel catalogo): riesporta `egui_custom` ed `eframe`; moduli `griglia` (trait `DatiGriglia` che ogni progetto implementa sui suoi dati, `GrigliaInMemoria`, navigatore `<< < [n] di N > >>`, `+` nuovo record, `-` elimina il corrente, righe visibili con `show_rows`), `schede` (12, solo la prima visibile all'inizio), `barra` (alto, basso, libera; maniglia `⠿` per sganciare e aggancio ai bordi; dimensione 70-200%). Scelta: `+` e `-` come in Access (nuovo record, elimina record), da confermare a video.
+- Master: dipende solo da `lib_egui` (non più da `egui_custom` ed `eframe`); barra dei menu e barra a icone insieme nel contenitore spostabile, posizione e dimensione in `Config\MASTER.ini`; corpo centrale a 12 schede (Pagina, Griglia con 8000 record di prova, altre 10 con Visualizza > Mostra tutte le 12 schede). `04_TARI` resta per ora con `egui_custom` diretto per le macro (`96_LIB\96_EGUI\TODO_96_EGUI.md`).
+- Regole: `README_EGUI.MD`, `96_LIB\EGUI_CUSTOM.md`, `97_REGOLE\NAVIGATORE.md` (com'è la finestra), indice INTERFACCIA in `CLAUDE.md`, aiuti `R` e `R` 1.
+- Collaudo: fmt, clippy, test verdi (7 test nuovi in `lib_egui`, 15 nel master); master debug avviato senza errori; release compilata. **Da provare a video.** Senza commit.
+
+### master: barra dei menu, label del progetto, frecce nella casella combinata (2026-12-18)
+- Richiesta dell'utente: scheletro Rust con menu ad albero a sinistra e casella combinata che filtra fra tutti i progetti anche con parti di parola, barra dei menu e icone in alto con il titolo del progetto in una label, aperto dal navigatore in debug o release. Lo scheletro esisteva già (`99_MASTER\master`, 2026-12-13): **completato quello**, senza farne un secondo (principio 1).
+- `app.rs`: **barra dei menu** (File, Visualizza, Strumenti, Aiuto, con `egui::MenuBar`) che riusa i comandi della barra a icone (`barra::voce`, testi solo in `barra::COMANDI`); **label del progetto** all'inizio della barra a icone (colore, codice e nome del livello della voce scelta, `albero::progetto`); finestra **Informazioni** (versione, profilo, radice, impostazioni). `albero_ui.rs`: **frecce su e giù** nell'elenco della casella combinata, con la riga evidenziata, e Invio che apre quella (punto 7 di `99_MASTER\TODO_99_MASTER.md`). Il menu a sinistra si chiude con la freccia rossa e si riapre con la gialla, come prima; in più c'è Visualizza > Menu a sinistra.
+- `egui_custom`: **niente copiato** (regola d'oro 4, `97_REGOLE\LIB.md`, sola lettura): si usano come dipendenza `search_field`, `SearchWords`, `toolbar_button`, `ReorderList`, `Palette`. `SideMenu` della libreria non serve qui: ha voci piatte, non un albero.
+- Regola e navigatore: `97_REGOLE\NAVIGATORE.md` (com'è la finestra del master), aiuti di `R`, `R` 1 in `BAT\NAVIGATORE.ps1`.
+- Collaudo: `cargo fmt --all --check`, `cargo clippy --workspace -- -D warnings`, `cargo test --workspace` verdi (3 test nuovi, 15 nel master; resta l'avviso noto di `egui_custom`). Master debug avviato da riga di comando: resta aperto senza errori. **Da provare a video** (alle 21:00). Senza commit.
 
 ### F7 micro pilota `04_CASA\04_TARI`: rate TARI con egui_custom e SQLite (2026-12-17)
 - Scelte dell'utente: una tabella delle rate (anno, rata, scadenza, importo, data pagamento, pagata, note); salvataggio con il backend SQLite (SeaORM) di `egui_custom`; `egui_custom` come dipendenza diretta, senza `lib_egui` (**D6 decisa**); finestra nella libreria più un eseguibile per provarla da sola.
@@ -381,6 +424,13 @@ Cronistoria **per argomento**: gli argomenti e il loro indice (regola, codice pr
 
 
 ## LIVELLI, CODICI E DIPENDENZE
+
+### Codice `COND` confermato (2026-12-17)
+- Decisione dell'utente (fase F0.1 di `05_COND\PROGETTO_COND.md`). Aggiornati `CLAUDE.md` (decisioni aperte) e `README_RUST_PROJECT.MD`.
+
+### Micro unico delle definizioni `DEF`; creati `05_DEF` e `05_FORN`, tolto `05_DF01` (2026-12-17)
+- Decisione dell'utente: un macro può raccogliere tutte le definizioni in un micro `DEF` (tabelle `P<NN>_DEF_TB<NN>_<XXX>_...`), al posto dei `DFnn`. Regola in `97_REGOLE\NOMI.md`, sezione 4. Prima applicazione: `05_COND\05_DEF` assorbe `05_DF01`.
+- Micro creati con `NUOVO_MICRO.ps1`: `05_DEF` (`cond_def`) e `05_FORN` (`cond_forn`). Catalogo, raccordi e `03_CODICI.mdb` sono aggiornati. Dettaglio in `05_COND\DONE_05_COND.md`.
 
 ### codici di 3 o 4 lettere; IMUU diventa IMU (2026-12-13)
 - Decisione dell'utente: i codici di macro e micro possono avere 3 o 4 lettere ("un po' di flessibilita'"). Regole aggiornate: `CLAUDE.md` (regola d'oro 1), `97_REGOLE\NOMI.md`, `03_CODICI\CODICI_SCHEMA.md`, `96_LIB\CLAUDE.md`, `SQLITE.md`, `PIANO_PROGETTO_RUST.md` (D1 rivista). Controlli aggiornati: `base_catalogo` (nuovo test `codice_di_tre_lettere_ammesso`; il codice sbagliato di prova passa da `ABC` a `AB`), albero del master, `genera_master_plan.py`, `GENERA_RACCORDI.ps1`, `NUOVO_MICRO.ps1`, `SCANNER_MDB.ps1`, richiesta del navigatore.
@@ -425,6 +475,30 @@ Cronistoria **per argomento**: gli argomenti e il loro indice (regola, codice pr
 
 
 ## ACCESS E SQLITE
+
+### copia Access → SQLite costruita, primo micro `05_ANAG` (2026-12-19)
+- Richiesta dell'utente; fonte scelta dall'utente: le tabelle di ANAG in `05_MAST_DATI.accdb` (nomi nuovi della guida, `PROGETTO_COND.md` 5.3), non il vecchio `05_ANAG_DATI.mdb`.
+- **Nuovi:** `05_COND\05_ANAG\SQLITE_COPIA.csv` (4 tabelle: `P05_MAST_TB01_CONDOMINI`, `TB03_SOGGETTI`, `TB04_UNITA`, `TB05_TITOLARITA` → `05_ANAG_TB01_CONDOMINI`, `05_ANAG_TB03_SOGGETTI`, `05_ANAG_TB04_UNITA`, `05_ANAG_TB05_TITOLARITA`); `BAT\AGGIORNA_ACCESS_SQLITE.py` (scrittura SQLite in una transazione, controllo finale). **Riscritto** `BAT\AGGIORNA_ACCESS_SQLITE.ps1` (lettura DAO in sola lettura; `-Micro <COD>` copia, senza parametri ricognizione). Navigatore `K` 7: chiede il codice del micro, aiuto aggiornato. Regola 6.7 aggiornata.
+- **Prove:** prima copia in `50_SQLI\DATI\05_COND.sqlite` 6 + 60 + 232 + 247 record nuovi, CONTROLLO FINALE OK; seconda copia 0 nuovi e 0 modificati. Su un database di prova: colonna nuova, record modificato, record tolto (`ATTIVO = 0`), record ricomparso (riattivato), tabella di un altro micro rifiutata con uscita 2. Accenti, a capo, date ISO e Sì/No controllati.
+
+### un database SQLite per macro (2026-12-19)
+- **Decisione dell'utente** (proposta per il condominio, poi scelta come regola generale): un file SQLite per macro, `50_SQLI\DATI\<NN>_<MACRO>.sqlite` (per esempio `05_COND.sqlite` per tutto il condominio), al posto di uno per micro (D2 del 2026-12-13, confermata per `05_COND` il 2026-12-17). Perché: chiavi esterne e transazioni vere tra i micro dello stesso macro, niente `ATTACH`, un file solo da sincronizzare e salvare. La proprietà resta per tabella (prefisso `<NN>_<MICRO>_`), un micro scrive solo le sue tabelle.
+- **Aggiornati:** `97_REGOLE\REGOLE.md` (regole 6.1, 6.2, 6.3, 6.5, 6.6, 6.7 e i rimandi in 3 e 5), `CLAUDE.md` (regole pratiche 2, 3, 4, 8; D2; stato), `PIANO_PROGETTO_RUST.md` (D2), `05_COND\PROGETTO_COND.md` (4.1, 4.2, 4.3, F0.1, F0.6 e F0.7 riscritte senza `ATTACH`, decisione 7), `BAT\AGGIORNA_ACCESS_SQLITE.ps1` (cerca il database del macro) e il suo aiuto nel navigatore (`K` 7).
+- **TARI su `04_CASA.sqlite`:** `FILE_DATABASE` e commenti di `04_TARI`, test, `README_TARI.MD`, messaggi del master; il file dati `50_SQLI\DATI\04_TARI.sqlite` rinominato in `04_CASA.sqlite` (il vecchio è nel salvataggio `50_SQLI_Backup_2026_12_19`). Collaudo: `fmt`, `clippy -D warnings`, `test` del workspace verdi; ricognizione `AGGIORNA_ACCESS_SQLITE.ps1` ESITO RICOGNIZIONE FATTA (TARI: `04_CASA.sqlite`).
+
+### `.mdb` mai su GitHub, dati da SQLite in repository privata; salvate le cartelle MDB del condominio (2026-12-19)
+- **Decisione dell'utente:** gli archivi `.mdb`/`.accdb` non vanno su GitHub; la repository `RUST_ACCESS` prevista il 2026-12-12 non si fa. I dati si recuperano da SQLite, salvato nella repository privata `RUST_50_SQLI`. Al massimo si costruisce per ogni micro un gestore `_GE` senza dati (solo tabelle collegate e oggetti di servizio), che può andare in git. Scritto nelle regole 5.2 e 2.1 di `97_REGOLE\REGOLE.md`.
+- **Dati SQLite nella repository `RUST_50_SQLI`, privata** (scelta dell'utente, strada 1 di 2): controllato che `RUST_50_SQLI` è privata (anonimo 404, con le credenziali raggiungibile; `RUST_04_CASA` invece è pubblica, 200) e che nessun `.sqlite` era mai entrato in git. Tolti `/DATI/` e `*.sqlite` da `50_SQLI\.gitignore` (restano fuori i temporanei `-journal`, `-wal`, `-shm`); `RUST_50_SQLI_DATI` non si fa. Generatore del master plan: `REPO_PRIVATE` ora elenca le repository private per intero (`RUST_50_SQLI`). Regola 6.3 aggiornata, con l'avviso: se la repository diventasse pubblica, i dati lo diventerebbero con lei.
+- **Salvataggi delle cartelle `MDB`** di `05_ANAG`, `05_BILA`, `05_MAST` (database modificati il 2026-12-18, assenti dall'ultimo salvataggio del 2026-12-17): `SALVATAGGI\05_<MICRO>_MDB_Backup\..._2026_12_19\*.GE614`, esito OK, 0 avvisi e 0 errori. Il salvataggio `A` dello stesso giorno (15 cartelle, OK) non le include, per regola 2.3.
+
+### Esplora SQLite: navigare nei database dei micro dal master (2026-12-18)
+- Domanda dell'utente: "LIVELLO 50 sqli = sqlite come posso navigare nel db?". Prima c'era solo la scheda Rate TARI (una tabella) e sul PC nessun programma per i file `.sqlite`.
+- Master, nuova scheda **Esplora SQLite**: si sceglie un database di `50_SQLI\DATI`, poi una tabella, e le righe si scorrono nella griglia comune con il navigatore dei record. **Sola lettura** (regola 6.2). Codice: `lib_egui::sqlite` (generico, per tutti i micro) e `99_MASTER\master\src\esplora.rs`; la funzione `esegui` di SeaORM è ora una sola, in `lib_egui::sqlite`, e `04_TARI` la usa da lì invece della sua copia.
+- Regole 1.3 e 6.6 e aiuto della voce `R` aggiornati. Prove: collaudo verde (fmt, clippy -D warnings, test: `lib_egui` 9, master 16), master in debug avviato senza errori. **Da provare a video** (menu `R`, voce 1, scheda Esplora SQLite).
+
+### File Access di un micro: `_DATI` e `_GE` (2026-12-17)
+- Decisione dell'utente: il file di gestione di un micro si chiama `_GE` e non più `_GESTIONE`. È il **gestore** dei collegamenti e degli oggetti di servizio (query, maschere, report, codice). Il `_DATI` contiene solo le tabelle di cui il micro è proprietario, e gli altri micro usano i servizi tramite riferimento VBA al `_GE`. Regola in `97_REGOLE\ACCESS.md` (Nome del file).
+- Prima applicazione: la guida `05_COND\PROGETTO_COND.md` (4.4). I file che esistono già con `_GESTIONE` mantengono il nome finché non vengono sostituiti.
 
 ### 05_COND: database nei micro, collegamenti dentro il macro, MASTER con i nomi `P05_MAST_` (2026-12-17)
 - Richiesta dell'utente: riordinare i `.mdb` del condominio copiati da `C:\CASA\CDM\GE_COND`, compreso il MASTER, con le regole generali; tutti i collegamenti dentro il livello 05. L'utente ha precisato che il vecchio progetto aveva solo aggiustamenti e va ripensato: il MASTER (generato da codice) è la base, i vecchi database sono fonti in sola lettura. Dettaglio, corrispondenza dei nomi e collaudi in `05_COND\DONE_05_COND.md`; cosa resta in `05_COND\TODO_05_COND.md`.
@@ -492,6 +566,12 @@ Cronistoria **per argomento**: gli argomenti e il loro indice (regola, codice pr
 
 ## INTERFACCIA
 
+### `egui_custom`: riformattazione annullata, solo pull, app su egui 0.38 (2026-12-19)
+- **Problema** segnalato dall'utente: `egui_custom` risultava modificata. Causa: 470 file riformattati il 2026-12-13 alle 10:09:50 da un `cargo fmt --all` lanciato dal workspace (con `--all` cargo formatta anche le dipendenze per percorso). Controllato che fosse solo impaginazione (stessi pezzi di codice, a parte graffe, `;` e virgole aggiunte da rustfmt). Patch salvata in `SALVATAGGI\EGUI_CUSTOM_Backup\EGUI_CUSTOM_Backup_2026_12_19\` (regola d'oro 7), poi file riportati come nell'ultimo commit; i 4 file non tracciati (`Cargo.lock`, file di Sublime, `examples/manutenzione/dist/`) lasciati come sono.
+- **Regole** (decisione dell'utente): `egui_custom` **si può solo pullare, vietato modificare e fare push**: `CLAUDE.md` regola d'oro 14, `97_REGOLE\REGOLE.md` regola 7.4, scheda `96_LIB\EGUI_CUSTOM.md`, memoria di Claude. Collaudo con `cargo fmt --check` senza `--all` (`CLAUDE.md`, regola 3, navigatore `C` 1 e aiuti, `PROGETTO_COND.md`).
+- **Pull ogni giorno:** fatto oggi (`416d7520` → `bc9908d4`, 21 commit, egui 0.38); il navigatore lo rifà da solo al primo avvio di ogni giorno (`Aggiorna-EguiCustom`, provato: primo giro pull, secondo giro niente).
+- **App corretta senza toccare la libreria:** `eframe` da 0.37 a 0.38 in `04_CASA\04_TARI\Cargo.toml` e `96_LIB\96_EGUI\Cargo.toml` (prima: tipi `Ui` di due egui diverse). Collaudo verde: `cargo fmt --check`, `clippy -D warnings`, `test` del workspace; `egui_custom` senza modifiche dopo il collaudo.
+
 ### libreria egui_custom: scheda dei componenti e voce nel master plan (2026-12-13)
 - Studiata `C:\CASA\RUST_GIACOMO\egui_custom` (egui/eframe 0.37, 6 crate, 29 pagine `docs\*.md`, 17 esempi). Nuova scheda `96_LIB\EGUI_CUSTOM.md`: dove sta, crate, elenco dei `.md` dei componenti con breve descrizione, esempi, proposta d'uso (dipendenza, non copia; eventuale `lib_egui`). Candidata per la decisione D6, in modo provvisorio.
 - `01_MASTER_PLAN\genera_master_plan.py`: nuova voce `SERVIZI > EGUI_CUSTOM`; parole chiave `egui`, `componenti`, `interfaccia` in `parole_chiave.csv`. Master plan rigenerato (avvisi 0, ESITO OK). Senza commit.
@@ -524,6 +604,66 @@ Cronistoria **per argomento**: gli argomenti e il loro indice (regola, codice pr
 
 
 ## REGOLE, PIANO E DECISIONI
+
+### stato a fine giornata: nomi certi chiusi, resta il push (2026-12-19)
+- Fatti e controllati: rinomine A, B, C; regole in tabella; pagina NOMI CERTI con griglia dei sinonimi; chiavi nella casella combinata (provate con Node sul codice della mappa: tutte arrivano al punto giusto; 62 collegamenti interni e 14 file di mappa trovati). Mappa rigenerata, 0 avvisi; `egui_custom` senza modifiche ai file tracciati. In TODO restano il push (B2, dopo il salvataggio delle cartelle) e la prova nel browser (MAPPA, punto 2).
+
+### sinonimi per la casella combinata: html, .exe, rust.exe (2026-12-19)
+- **Richiesta dell'utente:** `mappa .html`, `html`, `.html` = elenco `.html`; `mappa.exe`, `.exe`, `rust.exe` = elenco `.exe`, nella casella combinata della mappa generale (`parole_chiave.csv`, regole 4.6.9 e 4.6.10).
+- Aggiunti poi (richiesta dell'utente): `repository`, `elenco repository`, `mappa repository` = elenco repository; `mappa nomi` = pagina NOMI CERTI (regole 4.6.11 e 4.6.15).
+- Poi `regole`, `mappa regole`, `nomi certi` = SERVIZI › REGOLE (regola 4.6.12).
+- `apri nomi certi` porta alla pagina NOMI CERTI (non più alla regola 4.6, che resta `apri regola nomi`): `parole_chiave.csv`, `CLAUDE.md`, regole 4.6.12 e 4.6.15.
+- **Griglia dei sinonimi** (richiesta dell'utente) in fondo alla pagina NOMI CERTI: Dove porta \| Sinonimi \| Descrizione \| Regola, letta da `parole_chiave.csv`; chiavi `sinonimi`, `griglia sinonimi` (regola 4.6.16).
+- Corretto `modello_mappa.html`: la ricerca divideva solo sugli spazi, quindi `.html` o `rust.exe` non trovavano niente; ora divide come l'indice (punti e segni = spazio).
+
+### pagina NOMI CERTI nei SERVIZI della mappa generale (2026-12-19)
+- **Richiesta dell'utente:** gli elenchi dei nomi certi navigabili nella mappa. In `MAPPA_GENERALE.html`, SERVIZI > NOMI CERTI: elenco `.html` (clic = livello nella mappa, "file" = la sua mappa), elenco `.exe` (clic sul crate = la sua cartella), elenco repository `.git` (clic = pagina GitHub, pubblica/privata), ognuno con le sue chiavi in fondo e il rimando alla regola 4.6 (nuovo punto 4.6.15).
+- `genera_mappe.py`: `pagina_nomi_certi()` usa gli stessi dati di `ELENCO_MAPPE_E_PROGRAMMI.md` e `REPOSITORY_GITHUB.md` (le due funzioni ora restituiscono anche l'elenco); le chiavi `apri elenco .html/rust.exe/repository` e i sinonimi in `parole_chiave.csv` portano alla tabella giusta della pagina. Mappa rigenerata, 0 avvisi.
+
+### regole riscritte in tabella: N. | Parola chiave | Descrizione (2026-12-19)
+- **Decisione dell'utente:** ogni regola di `97_REGOLE\REGOLE.md` è una tabella con un punto per riga, numerato `k.m.n` (252 punti), con la parola chiave e la descrizione; le tabelle di dettaglio stanno sotto, con il numero della riga che le richiama. I titoli `### k.m` non sono cambiati (collegamenti e mappa funzionano come prima). Conversione con uno script; parole chiave dal grassetto o scelte a mano (circa 90); controllo parola per parola: nessun testo perso. Il vecchio file è nel salvataggio locale.
+- **Chiave `apri nomi certi`** (decisione dell'utente, 2026-12-19): sinonimo di `apri regola nomi` (regola 4.6.12, `CLAUDE.md`, ricerca della mappa).
+- **Chiavi:** in fondo alla tabella delle regole `apri tabella regole` · `apri elenco regole` · `apri regole`; `apri regola <numero>` anche per un punto (`apri regola 4.6.8`). In `CLAUDE.md`, regola 4.6.12 e ricerca della mappa.
+- Tolti gli ultimi "master" dal testo delle regole (1.1.7, 2.7, 5.2, 6.6). Il generatore della mappa ora accetta `\|` dentro una cella (una barra nel testo non spezza più la tabella). Mappa rigenerata, 0 avvisi.
+
+### micro `05_MAST` rinominato `05_REGI` (micro di regia del condominio) (2026-12-19)
+- **Decisione dell'utente** (regola 4.6): il micro che guida le operazioni su più micro si chiama `<NN>_REGI`. Cartella `05_COND\05_MAST` → `05_REGI` con `git mv` (README, raccordo, bat GIT e moduli `.bas` di `SRC` rinominati; sorgenti convertiti, così il generatore ricostruisce già `05_REGI_*`).
+- **Database Access** trasformati su copie, gli originali in `SALVATAGGI\05_MAST_MDB_Backup\05_MAST_MDB_PRIMA_DI_05_REGI_2026_12_19\` (più il salvataggio MDB di mattina): `05_REGI_DATI.accdb` (12 tabelle rinominate, relazioni intatte), `05_REGI_GESTIONE.accdb` (25 maschere, 12 report e 2 moduli esportati in testo, convertiti e reimportati; 51 query riscritte; 12 tabelle ricollegate; maschera iniziale e titolo `REGIA - Gestione Condomini`; Description ricopiate). Didascalie e messaggi: "MASTER" → "REGIA" o "anagrafica generale"; `LinkMasterFields` non toccato.
+- **Controlli:** record identici tabella per tabella (es. `TB12_RIPARTO` 5894), nessun `P05_MAST_` rimasto; collaudo VBA `TestTutto` **OK** su una copia usa e getta (25 maschere aperte, 12 report stampati); scanner 103 oggetti su 103 conformi; copia SQLite di ANAG da `05_REGI_DATI.accdb` con 0 nuovi e 0 modificati; catalogo (`REGI`, `cond_regi`) e `03_CODICI.mdb` ricreati; raccordi, bat GIT, mappe rigenerati; collaudo Rust verde (53 test); controllo livelli con i soliti 7 avvisi (crate F0.4 non ancora creati).
+- **Chiavi di ricerca** in più: `apri elenco repository` e `$Elenco$Repository` (questa era stata aggiunta a mano dall'utente in un file generato: ora la scrive il generatore).
+
+### nomi certi: MAPPA_*.html e programma_*.exe, cartelle 01_MAPPE e 99_PROG, chiavi di ricerca (2026-12-19)
+- **Regola 4.6 riscritta** (decisione dell'utente): un `.html` si chiama sempre `MAPPA_...` (`MAPPA_GENERALE.html`, `MAPPA_<NN_COD>.html`), un `.exe` sempre `programma_...` (`programma_generale.exe`, `programma_<nn>_<cod>.exe`); "master" non si usa più; micro di regia `<NN>_REGI`; come si sceglie un nome nuovo; chiavi di ricerca fisse **`apri elenco rust.exe`** e **`apri elenco .html`** (anche in `parole_chiave.csv` della mappa).
+- **Rinominati** (salvataggio locale `A` prima, OK): cartelle `01_MASTER_PLAN` → `01_MAPPE`, `99_MASTER` → `99_PROG`; con `git mv` `genera_master_plan.py` → `genera_mappe.py`, `master_plan_modello.html` → `modello_mappa.html`, crate `master` → `programma_generale`, `TODO_/DONE_99_MASTER.md` → `_99_PROG.md`, bat `GIT_MASTER_PLAN_*`/`GIT_MASTER_*` → `GIT_MAPPE_*`/`GIT_PROG_*`; programma TARI `tari` → `programma_04_tari`; file delle impostazioni `Config\PROGRAMMA_GENERALE.ini`. 1315 sostituzioni nei testi (esclusi i testi di storia e le impronte hash); le vecchie `MASTER_PLAN*.html` generate tolte. Restano interni, invisibili all'utente: `Comando::MasterPlan` e gli id egui `master_*`.
+- **`ELENCO_MAPPE_E_PROGRAMMI.md`** ora dettagliato: per ogni `.html` e `.exe` l'attività in breve (per i programmi dalla `description` del `Cargo.toml`), dove sta, come si apre o si avvia; avviso se un `.exe` non comincia con `programma_`.
+- Collaudo verde (fmt, clippy, 53 test), mappe rigenerate con 0 avvisi, navigatore senza errori. **Da fare:** rinomina delle repository su GitHub (utente) e passo C `05_MAST` → `05_REGI` (TODO, REGOLE, PIANO E DECISIONI, punto 00).
+
+### terminologia MAPPA (HTML) e PROGRAMMA (Rust .exe); elenco delle mappe e dei programmi (2026-12-19)
+- **Decisione dell'utente**, per non confondere HTML e Rust: **MAPPA GENERALE** / **MAPPA DI LIVELLO** per le pagine HTML (prima "master plan"), **PROGRAMMA GENERALE** / **PROGRAMMA DI MICRO** per gli eseguibili Rust (prima "master", "MASTER RUST GENERALE"). "Master" resta solo per il micro MASTER (`05_MAST`) e per il master di consegna. Solo nel testo: file e cartelle con gli stessi nomi. Regola completa: `97_REGOLE\REGOLE.md`, **regola 4.6 Terminologia** (quando si usa "master": mai da sola; solo micro MASTER e master di consegna, nessuno dei due HTML); in `CLAUDE.md` il rimando.
+- **Cambiati:** circa 156 "master plan" e 100 "master" in `CLAUDE.md`, `97_REGOLE\REGOLE.md`, `TODO.md`, i README, i TODO dei livelli, voci e aiuti del navigatore (`PROGRAMMA DEBUG`, `PROGRAMMA RELEASE`, menu `P` MAPPE, `M` AVVIO MAPPA), titoli delle mappe (`MAPPA - ...`), titolo della finestra (`PROGRAMMA GENERALE`) e commenti dei crate. Argomenti rinominati: MASTER PLAN → **MAPPA**, CODICE RUST E MASTER → **CODICE RUST E PROGRAMMI** (sezioni di `TODO.md` e `DONE.md`). Non cambiati, perché sono storia: le voci di `DONE*.md`, `PIANO_PROGETTO_RUST.md`, i log.
+- **Nuovo:** `ELENCO_MAPPE_E_PROGRAMMI.md` nella radice, generato a ogni rigenerazione delle mappe (`scrivi_elenchi_md`): tabella delle mappe `.html` (15) e dei programmi `.exe` (letti da `cargo metadata`: PROGRAMMA GENERALE, PROGRAMMA TARI) con eseguibili debug e release e come si avviano. In `CLAUDE.md`: "apri l'elenco delle mappe" / "apri l'elenco dei programmi".
+- Collaudo verde (`cargo fmt --check`, `clippy -D warnings`, `test`); mappe rigenerate, 0 avvisi; collegamento alla regola 1.3 aggiornato; `egui_custom` senza modifiche.
+
+### regole in un solo file: 97_REGOLE\REGOLE.md con la tabella numerata, navigabile nel master plan (2026-12-18)
+- Richiesta dell'utente: "fai un solo REGOLE.md in 97_REGOLE"; "le regole devono essere sintetizzate in una tabella con indice numerico ... riportate nel master plan generale ... i dettagli con il doppio click sulla singola regola".
+- `97_REGOLE\REGOLE.md`: 7 capitoli (1 NAVIGATORE, 2 PROCESSO, 3 RUST, 4 NOMI, 5 ACCESS, 6 SQLITE, 7 LIB) e 46 regole numerate `k.m`; in testa la **Tabella delle regole** (numero, titolo, sintesi). Tolte due sezioni che erano solo rimandi (PROCESSO > Navigatore, RUST > Database SQLite). I vecchi 8 file (con `DIPENDENZE.md`) sono in `SALVATAGGI\97_REGOLE_Backup\97_REGOLE_Backup_2026_12_18` (regola 7); in `97_REGOLE` restano `REGOLE.md` e `NAVIGATORE_VOCI.md` (generato).
+- Rimandi riscritti con il numero della regola ("`97_REGOLE\REGOLE.md`, regola 2.1 Git") in tutto il progetto: `CLAUDE.md`, `TODO.md`, guide, README, script (`BAT`, `NAVIGATORE.ps1`), bat git generati, commenti del codice Rust, master Rust (SERVIZI: la voce SQLITE diventa REGOLE). Non toccati per scelta: `DONE` (cronistoria), log, salvataggi, file hash (riportati com'erano dopo un primo passaggio che li aveva toccati).
+- Master plan: SERVIZI > REGOLE (era REGOLE IN BREVE) mostra la tabella numerata, con una casella di ricerca (numero o parola) e il **doppio clic** che apre il dettaglio della regola nella scheda REGOLE di `97_REGOLE`; la ricerca generale trova ogni regola numerata. Il generatore **controlla** che tabella e titoli numerati corrispondano (avviso se no). `sezione()`/`sezione_md()` leggono anche i titoli numerati `###`.
+- `CLAUDE.md`: testa, principio 4, ordine di lettura, struttura, indice per argomento e regola d'oro 6 (una regola si cita con il suo numero).
+- Prove: master plan 0 avvisi; 53 righe della tabella, tutte con il titolo di arrivo presente; screenshot della pagina REGOLE e del dettaglio della regola 2.1; navigatore e 9 script senza errori di sintassi; collaudo verde (fmt, clippy -D warnings, test: master 16 passati).
+
+### master plan generale: i menu dei livelli si aprono con i loro sottomenu (2026-12-18)
+- Richiesta dell'utente: il master plan generale deve contenere i menu navigabili del livello 05 (menu principale `05_COND` e sottomenu), come il micro master plan. L'albero li conteneva già, ma il ramo restava chiuso aprendo un link diretto. Ora `disegnaPagina` (modello HTML) apre sempre il percorso fino alla voce scelta e la voce stessa con i suoi sottomenu. Regola d'oro 13 e regola 2.8 aggiornate. Provato con uno screenshot di `MASTER_PLAN.html#05_COND`.
+
+### principi aggiornati: efficienza, efficacia, semplicità; TODO e DONE master e dei sottoprogetti (2026-12-18)
+- Dettati dall'utente. `CLAUDE.md`, Principi: punto 1 "Efficienza, efficacia, semplicità"; punto 4 "Regole di programmazione in un solo file" (quale file: da decidere, `TODO.md`); punto 5 TODO e DONE = i master della radice e `TODO_<NN>_<COD>.md` / `DONE_<NN>_<COD>.md` dei sottoprogetti (è già la struttura in uso).
+
+### regole dei microprogetti nel CLAUDE.md della cartella madre (2026-12-18)
+- **Completato lo stesso giorno** (l'utente: "se pensi che sia meglio prosegui"): anche R1-R9 e la lista di controllo spostate da `97_REGOLE\DIPENDENZE.md` in `CLAUDE.md` (sottosezioni R1-R9, Regole pratiche tra i micro, Lista di controllo), così tutte le regole dei micro stanno in un posto; `DIPENDENZE.md` resta come rimando (regola 7). Corretti nello spostamento: `CONTROLLA_LIVELLI.ps1` non è più "da costruire"; `97_REGOLE\CONSEGNA.md` (inesistente) diventa `PROCESSO.md`, Consegna. Rimandi aggiornati in `CLAUDE.md` (regola d'oro 2, indice, R6), `PROGETTO_COND.md`, `TODO_05_COND.md`, `ACCESS.md`, `SQLITE.md`, aiuti del navigatore (`L` 2, `K` 4, `D`, `N`), `PIANO_PROGETTO_RUST.md`, `README_RUST_PROJECT.MD`. `CLAUDE.md`: 185 righe. Controlli: master plan 0 avvisi, navigatore senza errori di sintassi, controllo livelli 0 errori.
+- Decisione dell'utente: le regole dei microprogetti stanno nel `CLAUDE.md` della radice. Nuova sezione **Regole dei microprogetti** (9 regole: le 7 regole pratiche che erano in `05_COND\PROGETTO_COND.md`, sezione 4.2, scritte in modo generale, più dati e interfaccia e guida alla costruzione); eccezione segnata nel principio 4. La guida del condominio tiene solo gli esempi e il rimando (regola d'oro 6). R1-R9 e lista di controllo restano in `97_REGOLE\DIPENDENZE.md`.
+
+### regola d'oro 13: treeview a scomparsa e tab control (2026-12-18)
+- Richiesta dell'utente: in `CLAUDE.md` la regola che master plan (e finestre Rust) si progettano con il treeview a scomparsa e comparsa e un tab control con più pagine. Regola d'oro 13, breve con il rimando; dettaglio in un posto solo, `97_REGOLE\RUST.md`, sezione "Interfaccia: treeview a scomparsa e schede" (ampliata con la parte delle schede, una volta sola ciascuna).
 
 ### un solo CLAUDE.md, TODO_ e DONE_ nei livelli (2026-12-15)
 - Decisione dell'utente: un solo `CLAUDE.md`, valido per Rust e per Access, nella radice; un solo `TODO.md` e un solo `DONE.md` nella radice; nei livelli solo `TODO_<NN>_<COD>.md` e `DONE_<NN>_<COD>.md` (nome della cartella: `TODO_04_SPES.md`). Motivo: un `CLAUDE.md` in un livello Claude lo carica insieme a quello della radice (confusione e doppioni).

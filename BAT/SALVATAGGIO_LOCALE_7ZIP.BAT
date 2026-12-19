@@ -24,7 +24,7 @@ REM   .zip e .GE614: all'avvio decodifica (.GE614 a .zip), alla fine cripta (.zi
 REM
 REM  COSA ESCLUDE: 98_TARGET, target, SALVATAGGI, LOG, BACKUP_*, *.ldb, *.laccdb
 REM  Le cartelle MDB (database Access di un macro o micro) hanno salvataggi loro, solo quando
-REM  si sceglie (database grandi: decisione dell'utente 2026-12-13, 97_REGOLE\ACCESS.md):
+REM  si sceglie (database grandi: decisione dell'utente 2026-12-13, 97_REGOLE\REGOLE.md, capitolo 5 ACCESS):
 REM  i salvataggi dei crate, TUTTO e A non le includono.
 REM  Il crate NN_XXXX contiene i suoi micro annidati. La radice contiene anche .git; ogni cartella con una repository propria porta con se' il suo .git.
 REM
@@ -300,7 +300,7 @@ REM separatore del giro nel registro (sempre in aggiunta) e nuovo .MD del giro (
 CALL :SEPARATORE "%NAVLOG%"
 >"%RIEP%" ECHO # SALVATAGGIO - ultimo giro (%LUOGO%)
 >>"%RIEP%" ECHO.
->>"%RIEP%" ECHO Riscritto da zero a ogni salvataggio. Lo storico resta nei log SALV_*_LOG.txt e in LOG\NAVIGATORE_%LUOGO%_LOG.MD (97_REGOLE\PROCESSO.md, sezione Log).
+>>"%RIEP%" ECHO Riscritto da zero a ogni salvataggio. Lo storico resta nei log SALV_*_LOG.txt e in LOG\NAVIGATORE_%LUOGO%_LOG.MD (97_REGOLE\REGOLE.md, regola 2.4 Log).
 >>"%RIEP%" ECHO.
 >>"%RIEP%" ECHO ## Attivita'
 >>"%RIEP%" ECHO.

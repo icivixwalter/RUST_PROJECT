@@ -1,6 +1,6 @@
 @echo off
 rem NAVIGATORE di RUST_PROJECT: unico ingresso, nella cartella madre (menu a frecce, motore in BAT\NAVIGATORE.ps1).
-rem Si lancia da Windows Terminal o con il doppio clic. Regole: 97_REGOLE\NAVIGATORE.md, sezione "Avvio su un PC nuovo".
+rem Si lancia da Windows Terminal o con il doppio clic. Regole: 97_REGOLE\REGOLE.md, regola 1.4 Avvio su un PC nuovo.
 rem Se il bat sta in una cartella qualunque (per esempio scaricato in Download, in ufficio):
 rem   1. crea C:\CASA\RUST_PROJECT\BAT se manca;
 rem   2. scarica da GitHub in quella cartella i file del navigatore (NAVIGATORE.ps1, LUOGO_LOG.ps1, RICOSTRUISCI_DA_GITHUB.ps1);

@@ -1,7 +1,7 @@
 <#
  RICOSTRUISCI_DA_GITHUB.ps1 - ricostruisce da GitHub una copia completa di RUST_PROJECT in una cartella NUOVA, senza conflitti
  (voce Z del navigatore; modello: la voce Z del navigatore MSYS e il suo RICOSTRUISCI_LIVELLI.ps1).
- Regole: 97_REGOLE\PROCESSO.md, sezione "Ricostruzione su un altro PC".
+ Regole: 97_REGOLE\REGOLE.md, regola 2.1 Ricostruzione su un altro PC.
    1. destinazione: SEMPRE C:\CASA\RUST_PROJECT_NUOVA, in qualunque cartella si trovi il navigatore che la lancia (decisione
       dell'utente, 2026-12-13); la radice in uso NON viene mai toccata. -Destinazione solo per le prove.
       Se esiste ed e' piena senza .git: si ferma, non cancella e non sovrascrive nulla (regola 7).
@@ -14,7 +14,7 @@
    4. controlli: membri del workspace presenti (senza, cargo non compila), libreria egui_custom (..\RUST_GIACOMO).
    5. CONTROLLO HASH, da solo: la copia appena scaricata (prima della rinomina) contro 95_HASH\HASH_RUST_CASA.txt arrivato da
       GitHub (95_HASH\HASH_RUST.ps1 -Azione Verifica; luogo del PC, a casa PROVA_CASA).
-   6. prossimi passi nel log: rinomina a mano (il navigatore gira dentro la radice e non puo' rinominarla), collaudo, avvio del master.
+   6. prossimi passi nel log: rinomina a mano (il navigatore gira dentro la radice e non puo' rinominarla), collaudo, avvio del programma generale.
    7. RISULTATO FINALE (controllo hash con DOVE, QUANDO, CONTRO, LUOGO; riepilogo; esito); il log si copia nella copia scaricata
       (LOG\RICOSTRUZIONE) e si apre nel Blocco note (non con -Si).
    Non tornano da GitHub (si copiano a mano se servono): contenuto di SALVATAGGI, LOG, 98_TARGET, cartelle MDB; .claude; file personali.
@@ -123,7 +123,7 @@ if ($e -ne 'clonata' -and $e -ne 'aggiornata') { Errore 'senza la radice non si 
 # 3. servizi (03_CODICI per primo: porta il catalogo) e repository dei macro del catalogo (i micro arrivano con il loro macro)
 $conti = @{ clonata = 1; aggiornata = 0; assente = 0; errore = 0 }
 if ($e -eq 'aggiornata') { $conti.clonata = 0; $conti.aggiornata = 1 }
-foreach ($sv in '03_CODICI', '01_MASTER_PLAN', '99_MASTER', '95_HASH') {
+foreach ($sv in '03_CODICI', '01_MAPPE', '99_PROG', '95_HASH') {
     $x = Clona-O-Aggiorna ($Base + 'RUST_' + $sv + '.git') (Join-Path $dest $sv) ('RUST_' + $sv); $conti[$x]++
 }
 $csv = Join-Path $dest '03_CODICI\CODICI.csv'
@@ -143,9 +143,9 @@ if ($toml -match '(?s)members\s*=\s*\[(.*?)\]') { $membri = @([regex]::Matches($
 $mancano = @($membri | Where-Object { -not (Test-Path -LiteralPath (Join-Path $dest ($_ + '\Cargo.toml'))) })
 if ($mancano.Count -gt 0) { Errore ("membri del workspace mancanti ({0}): cargo non compila finche' non sono su GitHub: {1}" -f $mancano.Count, ($mancano -join ', ')) }
 else { Log "membri del workspace: tutti presenti ($($membri.Count))" }
-# 4b. libreria esterna egui_custom (percorso relativo dal master): fuori da RUST_PROJECT, va copiata a parte sull'altro PC
+# 4b. libreria esterna egui_custom (percorso relativo dal programma generale): fuori da RUST_PROJECT, va copiata a parte sull'altro PC
 $egui = Join-Path (Split-Path -Parent $dest) 'RUST_GIACOMO\egui_custom'
-if (Test-Path -LiteralPath $egui) { Log "egui_custom presente: $egui" } else { Avviso "egui_custom mancante ($egui): il master non compila finche' non c'e' (99_MASTER\TODO_99_MASTER.md, punto 11)" }
+if (Test-Path -LiteralPath $egui) { Log "egui_custom presente: $egui" } else { Avviso "egui_custom mancante ($egui): il programma generale non compila finche' non c'e' (99_PROG\TODO_99_PROG.md, punto 11)" }
 # 4c. impronta: la copia contro il file hash dell'originale di casa (HASH_RUST_CASA.txt, arrivato con RUST_95_HASH)
 $hash = Join-Path $dest '95_HASH\HASH_RUST.ps1'
 if (Test-Path -LiteralPath $hash) {
@@ -171,7 +171,7 @@ Log 'PROSSIMI PASSI, a mano (con navigatore, Sublime e terminali chiusi):'
 Log "  1. se esiste, rinomina $inUso  ->  RUST_PROJECT_OLD"
 Log "  2. rinomina $dest  ->  RUST_PROJECT"
 Log '  3. apri il navigatore della nuova (NAVIGATORE_RUST.bat) e fai il collaudo: menu C, voce 1 (la prima compilazione e'' lunga: 98_TARGET si rifa'')'
-Log '  4. avvia il master: menu R, voce 1 (MASTER DEBUG); deve aprirsi la finestra MASTER RUST GENERALE'
+Log '  4. avvia il programma generale: menu R, voce 1 (PROGRAMMA DEBUG); deve aprirsi la finestra PROGRAMMA GENERALE'
 Log '  5. la vecchia _OLD non si cancella da sola (regola 7): quando sei sicuro la mandi nel cestino tu'
-Log '  Il controllo hash NON va ripetuto dopo la rinomina: i file non cambiano (97_REGOLE\PROCESSO.md, sezione File hash)'
+Log '  Il controllo hash NON va ripetuto dopo la rinomina: i file non cambiano (97_REGOLE\REGOLE.md, regola 2.2 File hash)'
 Chiudi

@@ -4,7 +4,7 @@
  Non crea repository, non fa commit, non fa push: mostra soltanto che cosa servirebbe e che cosa manca.
  Nome: RUST_<livello>_<codice> dal catalogo (03_CODICI\CODICI.csv), solo per i macro (RUST_04_CASA, RUST_05_COND).
  Decisione D3 rivista dall'utente il 2026-12-16: una repository per ogni macro, con dentro i suoi micro, piu' RUST_PROJECT per la radice
- e i servizi (97_REGOLE\PROCESSO.md, sezione Git). Un micro con un suo .git (vecchia regola) va unito: GIT_REPOSITORY.ps1 -Azione Unisci.
+ e i servizi (97_REGOLE\REGOLE.md, regola 2.1 Git). Un micro con un suo .git (vecchia regola) va unito: GIT_REPOSITORY.ps1 -Azione Unisci.
  Log: LOG\GITHUB\GHB_<data_ora>_LOG.txt e una riga in LOG\NAVIGATORE_<LUOGO>_LOG.MD. Uscita: 0 pronto, 1 mancano prerequisiti, 2 errore.
 #>
 $ErrorActionPreference = 'Stop'

@@ -1,6 +1,6 @@
 ﻿<#
  LUOGO_LOG.ps1 - un solo posto per il nome del registro del navigatore, diverso per ogni luogo (casa, ufficio, ...).
- Regola: 97_REGOLE\PROCESSO.md, sezione Log.
+ Regola: 97_REGOLE\REGOLE.md, regola 2.4 Log.
    Il luogo di questo PC sta in LOG\LUOGO_<NOME_PC>.txt (una riga: CASA, UFFICIO, SANGIORNO, ...): lo scrive il navigatore
    a ogni avvio (chiede dove ti trovi; ESC tiene quello attuale). LOG non va su git, quindi ogni PC tiene il suo.
    Se il file manca, il luogo e' il nome del PC (cosi' i log di due PC non si mescolano mai).
@@ -31,7 +31,7 @@ if (-not $luogo) { $luogo = $pc }
 $log = Join-Path $dirLog "NAVIGATORE_${luogo}_LOG.MD"
 if (-not (Test-Path -LiteralPath $log)) {
     # intestazione del registro nuovo; il blocco ``` resta aperto: ogni riga aggiunta dopo si legge come testo a se'
-    $t = @("# NAVIGATORE - registro di $luogo (PC $pc)", '', 'Una riga per evento, sempre in aggiunta (97_REGOLE\PROCESSO.md, sezione Log).', '', '```text')
+    $t = @("# NAVIGATORE - registro di $luogo (PC $pc)", '', 'Una riga per evento, sempre in aggiunta (97_REGOLE\REGOLE.md, regola 2.4 Log).', '', '```text')
     Set-Content -Path $log -Value $t -Encoding UTF8
 }
 return $log

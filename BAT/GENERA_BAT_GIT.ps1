@@ -3,7 +3,7 @@
  della cartella: GIT_<COD>_<ATTIVITA>.BAT. I micro non hanno una repository propria (2026-12-16): i loro bat lavorano sulla
  repository del macro, con stato, commit e report limitati alla cartella del micro (push e pull: tutta la repository del macro). Ogni bat e' di poche righe e richiama BAT\GIT_REPOSITORY.ps1 con la sua cartella:
  la logica resta in un solo posto (principi 1 e 2); i bat sono file generati, non si modificano a mano (si rigenera).
- Il navigatore li aggancia: dentro una cartella, voce G (97_REGOLE\NAVIGATORE.md). Regole git in 97_REGOLE\PROCESSO.md, sezione Git.
+ Il navigatore li aggancia: dentro una cartella, voce G (97_REGOLE\REGOLE.md, capitolo 1 NAVIGATORE). Regole git in 97_REGOLE\REGOLE.md, regola 2.1 Git.
  Uso:  powershell -NoProfile -ExecutionPolicy Bypass -File BAT\GENERA_BAT_GIT.ps1 [-Radice <albero>]
  Un bat GIT_*.BAT che non e' piu' tra quelli generati non si cancella (regola 7): si segnala come avviso.
  Log: LOG\GIT\GENERA_BAT_GIT_<data_ora>_LOG.txt. Uscita: 0 OK, 1 avvisi, 2 errore.
@@ -40,7 +40,7 @@ foreach ($r in $cat) {
     $nome = if ($micro -and $mac) { 'RUST_{0}_{1} (micro {2})' -f $mac.Livello, $mac.Codice, $r.Codice } else { 'RUST_{0}_{1}' -f $r.Livello, $r.Codice }
     $cartelle += [pscustomobject]@{ Rel = $r.Cartella; Cod = $r.Codice; Nome = $nome; Micro = $micro }
 }
-foreach ($sv in '01_MASTER_PLAN', '03_CODICI', '95_HASH', '99_MASTER') { $cartelle += [pscustomobject]@{ Rel = $sv; Cod = ($sv.Substring(3)); Nome = ('RUST_' + $sv); Micro = $false } }
+foreach ($sv in '01_MAPPE', '03_CODICI', '95_HASH', '99_PROG') { $cartelle += [pscustomobject]@{ Rel = $sv; Cod = ($sv.Substring(3)); Nome = ('RUST_' + $sv); Micro = $false } }
 
 $scritti = 0
 foreach ($c in ($cartelle | Sort-Object Rel)) {
@@ -55,7 +55,7 @@ foreach ($c in ($cartelle | Sort-Object Rel)) {
         $righe = @(
             '@echo off',
             ('REM {0} - {1} ({2}): {3}.' -f $file, $c.Nome, $c.Rel, $(if ($c.Micro) { $a[3] } else { $a[2] })),
-            'REM Generato da BAT\GENERA_BAT_GIT.ps1: non modificare a mano. La logica e'' in BAT\GIT_REPOSITORY.ps1 (97_REGOLE\PROCESSO.md, sezione Git).',
+            'REM Generato da BAT\GENERA_BAT_GIT.ps1: non modificare a mano. La logica e'' in BAT\GIT_REPOSITORY.ps1 (97_REGOLE\REGOLE.md, regola 2.1 Git).',
             ('powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0{0}BAT\GIT_REPOSITORY.ps1" -Azione {1} -Cartella "{2}"' -f $su, $a[1], $c.Rel),
             'if not defined NAVIGATORE_RUST pause'
         )

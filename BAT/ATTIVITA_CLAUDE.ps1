@@ -102,7 +102,7 @@ while ($true) {
         Scrivi ' NESSUNA ATTIVITA REGISTRATA OGGI' 'Yellow' $l
         Scrivi (' log atteso: ' + $FileLetto) 'Yellow' $l
         Scrivi ' se Claude lavora e qui non compare nulla, mancano gli hook:' 'Yellow' $l
-        Scrivi ' .claude\settings.local.json (97_REGOLE\PROCESSO.md, Schede)' 'Yellow' $l
+        Scrivi ' .claude\settings.local.json (97_REGOLE\REGOLE.md, regola 2.5 Schede)' 'Yellow' $l
         $spazio = $spazio - 4
     }
     # dalla piu' recente (in alto) alla precedente (richiesta dell'utente, 2026-12-17)

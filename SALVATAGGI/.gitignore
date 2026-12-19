@@ -1,6 +1,0 @@
-# SALVATAGGI: cartella di servizio, solo locale (decisione dell'utente, 2026-12-13).
-# Contiene i salvataggi per crate (<NOME>_Backup\<NOME>_Backup_<AAAA_MM_GG>\), gli archivi 7z e i file personali:
-# NON vanno mai su GitHub. Su GitHub va SOLO questo file, che fa esistere la cartella dopo il download.
-# Regola: 97_REGOLE\PROCESSO.md, sezione Git.
-*
-!.gitignore
